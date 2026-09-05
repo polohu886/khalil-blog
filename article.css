@@ -1,0 +1,36 @@
+.article-hero { border-bottom:1px solid var(--line); margin:auto; max-width:1240px; padding:66px 32px 76px; }
+.back-link { border-bottom:1px solid currentColor; display:inline-block; font:11px "DM Mono",monospace; margin-bottom:78px; padding-bottom:4px; }
+.article-hero .eyebrow { color:#d65741; margin-bottom:20px; }
+.article-hero h1 { font-size:clamp(39px,5.7vw,76px); line-height:1.27; max-width:940px; }
+.article-lead { color:#59645e; font:16px/1.9 "Noto Serif SC",serif; margin-top:31px; max-width:620px; }
+.article-layout { display:grid; gap:62px; grid-template-columns:170px minmax(0,760px); margin:auto; max-width:1060px; padding:70px 32px 110px; }
+.article-aside { align-self:start; color:#69736d; font:12px/1.9 "DM Mono",monospace; position:sticky; top:24px; }
+.article-aside span { color:#d65741; font-size:10px; }
+.article-toc { display:grid; gap:8px; margin-top:12px; }
+.article-toc a { border-left:1px solid transparent; padding-left:0; transition:border-color .2s, color .2s, padding-left .2s; }
+.article-toc a:hover, .article-toc a:focus-visible { border-color:#d65741; color:var(--ink); padding-left:9px; }
+.article-content { font-size:15px; line-height:1.95; min-width:0; }
+.article-content > :first-child { margin-top:0; }
+.article-content h1, .article-content h2, .article-content h3, .article-content h4 { color:var(--ink); font-family:"Noto Serif SC",Georgia,serif; font-weight:600; line-height:1.45; }
+.article-content h1 { font-size:31px; margin:58px 0 18px; }
+.article-content h2 { font-size:26px; margin:50px 0 16px; scroll-margin-top:28px; }
+.article-content h3 { font-size:21px; margin:42px 0 14px; }
+.article-content h4 { font-size:18px; margin:32px 0 12px; }
+.article-content p { margin:0 0 19px; }
+.article-content ul, .article-content ol { margin:0 0 20px; padding-left:24px; }
+.article-content li { margin:6px 0; }
+.article-content strong { color:#1b4136; }
+.article-content .katex-display { margin:28px 0; max-width:100%; overflow-x:auto; overflow-y:hidden; padding:4px 0; }
+.article-content blockquote { border-left:3px solid var(--coral); color:#59645e; margin:28px 0; padding:4px 0 4px 19px; }
+.article-content img { display:block; height:auto; margin:30px auto; max-width:100%; }
+.article-content pre { background:#18211e; color:#eef0e9; font:12px/1.7 "DM Mono",monospace; margin:27px 0; max-width:100%; overflow:auto; padding:22px; }
+.article-content pre.module-diagram { background:#f0f2eb; border:1px solid var(--line); color:#26322d; font:12px/1.6 "DM Mono",monospace; overflow-x:auto; overflow-y:hidden; padding:22px; white-space:pre; word-break:normal; }
+.article-content code { background:#e8ebe4; color:#a34534; font:12px "DM Mono",monospace; padding:2px 5px; }
+.article-content pre code { background:transparent; color:inherit; padding:0; }
+.article-content table { border-collapse:collapse; display:block; font-size:13px; margin:27px 0; max-width:100%; overflow-x:auto; width:max-content; }
+.article-content th, .article-content td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+.article-content th { background:#e9ede2; font-weight:600; }
+.article-content hr { border:0; border-top:1px solid var(--line); margin:40px 0; }
+.article-loading, .article-error { color:#69736d; font:13px "DM Mono",monospace; }
+.article-error { border-left:3px solid var(--coral); padding-left:15px; }
+@media (max-width:700px) { .article-hero { padding:40px 20px 54px; } .back-link { margin-bottom:55px; } .article-hero h1 { font-size:39px; } .article-lead { font-size:15px; } .article-layout { display:block; padding:48px 20px 75px; } .article-aside { border-bottom:1px solid var(--line); margin-bottom:38px; padding-bottom:22px; position:static; } .article-content { font-size:14px; } .article-content h1 { font-size:27px; } .article-content h2 { font-size:23px; } .article-content h3 { font-size:19px; } .article-content pre { font-size:11px; margin-left:-20px; margin-right:-20px; padding:18px 20px; } .article-content pre.module-diagram { font-size:11px; margin-left:-20px; margin-right:-20px; padding:18px 20px; } .article-content table { font-size:12px; } }

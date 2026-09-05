@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="基于 GOWIN FPGA 的 LCD RGB 显示与 SD 卡图片读取实现记录。" />
+    <title>FPGA实现LCD显示SD卡内的图片 | Khalil</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../article.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="../index.html">khalil<span>.</span></a>
+      <nav aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="active" href="../index.html#works">项目</a>
+        <a href="../index.html#about">关于</a>
+      </nav>
+      <a class="mail" href="https://github.com/polohu886" aria-label="访问 GitHub">@</a>
+    </header>
+    <main id="article">
+      <section class="article-hero">
+        <a class="back-link" href="../index.html#works">← 返回课程项目</a>
+        <p class="eyebrow">COURSE PROJECT / FPGA / 2026.09.04</p>
+        <h1>FPGA实现LCD显示<br /><i>SD卡内的图片</i></h1>
+        <p class="article-lead">基于 GOWIN 平台，从 RGB 显示时序、像素时钟计算到 SDIO 文件读取，记录图片显示链路的设计与实现。</p>
+      </section>
+      <div class="article-layout">
+        <aside class="article-aside">
+          <span>READING</span>
+          <nav class="article-toc" aria-label="文章目录">
+            <a href="#rgb-timing">RGB 时序</a>
+            <a href="#sd-protocol">SD/SDIO 协议</a>
+            <a href="#verilog-modules">Verilog 实现</a>
+          </nav>
+        </aside>
+        <article class="article-content" id="article-content" aria-live="polite"><p class="article-loading">正在加载文章...</p></article>
+      </div>
+    </main>
+    <footer><a class="brand" href="../index.html">khalil<span>.</span></a><p>© 2026 / HANGZHOU, CHINA</p><a href="#article">BACK TO TOP ↑</a></footer>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script>
+      (async function () {
+        const container = document.getElementById('article-content');
+        try {
+          const response = await fetch('../posts/fpga-lcd-sd-card-image-display.md');
+          if (!response.ok) throw new Error('无法读取文章源文件');
+          let markdown = await response.text();
+          markdown = markdown
+            .replace(/^FPGA实现LCD显示SD卡内的图片：（基于GOWIN）\r?\n+/, '')
+            .replace(/^RGB时序参数$/m, '## RGB 时序参数')
+            .replace(/^典型的RGB时序参数$/m, '### 典型 RGB 时序参数')
+            .replace(/^接下来讲解一下时序参数要如何计算：$/m, '## 时序参数计算')
+            .replace(/^接下来我们来了解一下SD卡$/m, '## SD / SDIO 协议')
+            .replace(/^2\.1\.1 SD卡的分类与特点$/m, '### SD 卡的分类与特点')
+            .replace(/^2\.1\.2 SD卡的电气特性与接口$/m, '### SD 卡的电气特性与接口')
+            .replace(/^2\.2 SD卡在FPGA中的读写流程$/m, '### SD 卡在 FPGA 中的读写流程')
+            .replace(/^2\.2\.1 读写操作的初始化过程$/m, '#### 读写操作的初始化过程')
+            .replace(/^SDIO接口的特点与优势$/m, '### SDIO 接口的特点与优势')
+            .replace(/^SDIO接口实现较为复杂 下面引入本工程的代码 以便讲解和分析$/m, '## 工程核心模块')
+            .replace(/^1\.sdcmd_ctrl 最底层 SD 总线控制：$/m, '### sdcmd_ctrl：SD 命令总线控制')
+            .replace(/^2\.sd_reader\.svSD 卡协议控制层：$/m, '### sd_reader.sv：SD 卡协议控制层')
+            .replace(/^3\.sd_file_list_reader\.sv文件系统层：$/m, '### sd_file_list_reader.sv：文件系统层')
+            .replace(/^\s+(\$\$.*\$\$)\s*$/gm, '$1');
+          marked.setOptions({ gfm: true, breaks: false });
+          container.innerHTML = marked.parse(markdown);
+          const anchors = {
+            'RGB 时序参数': 'rgb-timing',
+            'SD / SDIO 协议': 'sd-protocol',
+            '工程核心模块': 'verilog-modules'
+          };
+          container.querySelectorAll('h2').forEach((heading) => {
+            const id = anchors[heading.textContent.trim()];
+            if (id) heading.id = id;
+          });
+          renderMathInElement(container, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (error) {
+          container.innerHTML = '<p class="article-error">文章加载失败。请通过本地服务器或已部署的网站访问此页面。</p>';
+        }
+      })();
+    </script>
+  </body>
+</html>
