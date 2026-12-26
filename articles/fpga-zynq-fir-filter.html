@@ -18,9 +18,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="../styles.css?v=20261002.v2" />
+    <meta name="theme-color" content="#fbf9f5" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Zynq-7000 动态任意 FIR 滤波器设计与实现 | Khalil" />
+    <meta property="og:description" content="基于 Zynq-7000 + ADA107 的在线动态任意 FIR 滤波器设计与实现，涵盖 50 MSPS 实时采样、400 阶偶对称滤波与软硬件协同设计。" />
+    <meta property="og:url" content="https://polohu886.github.io/khalil-blog/articles/fpga-zynq-fir-filter.html" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="stylesheet" href="../styles.css?v=20261227" />
   </head>
-  <body>
+  <body data-root="../">
     <!-- 顶部全宽阅读进度条 -->
     <div class="reading-progress-track" aria-hidden="true">
       <div class="reading-progress-bar" id="reading-progress"></div>
@@ -52,9 +58,6 @@
       <!-- =================================================================
            左栏：分类导航树 (Categories Sidebar)
            ================================================================= -->
-            <!-- =================================================================
-           左栏：分类导航树 (Categories Sidebar)
-           ================================================================= -->
       <aside class="docs-sidebar" id="docs-sidebar">
         <!-- 搜索框 -->
         <div class="sidebar-search">
@@ -80,12 +83,12 @@
             </a>
           </div>
 
-          <!-- 分类 1: FPGA 与数字信号处理 (完整长文) -->
+          <!-- 分类 1: 完整工程专著 -->
           <div class="nav-group">
-            <div class="nav-group-title">FPGA 与硬件工程</div>
+            <div class="nav-group-title">完整工程专著</div>
             <a href="fpga-zynq-fir-filter.html" class="nav-item active" data-nav="zynq">
               <span class="nav-icon">🔬</span>
-              <span class="nav-label">Zynq-7000 动态任意 FIR 滤波器</span>
+              <span class="nav-label">Zynq-7000 动态 FIR 滤波器</span>
               <span class="nav-pill-badge">NEW</span>
             </a>
             <a href="fpga-lcd-sd-card-image-display.html" class="nav-item" data-nav="gowin">
@@ -95,43 +98,16 @@
             </a>
           </div>
 
-          <!-- 分类 2: 体系结构与总线 (专题卡片) -->
+          <!-- 分类 2: 本页导览 -->
           <div class="nav-group">
-            <div class="nav-group-title">体系结构与总线</div>
-            <a href="../index.html#card-arch" class="nav-item" data-nav="card-arch">
-              <span class="nav-icon">🏛️</span>
-              <span class="nav-label">计算机体系结构手记</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
+            <div class="nav-group-title">本页导览</div>
+            <a href="../index.html#cards-grid-title" class="nav-item" data-nav="cards">
+              <span class="nav-icon">🧭</span>
+              <span class="nav-label">研究方向与归档</span>
             </a>
-            <a href="../index.html#card-bus" class="nav-item" data-nav="card-bus">
-              <span class="nav-icon">🔌</span>
-              <span class="nav-label">总线协议与物理层通信</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
-            </a>
-          </div>
-
-          <!-- 分类 3: 算法与工具链 (专题卡片) -->
-          <div class="nav-group">
-            <div class="nav-group-title">算法与工具链</div>
-            <a href="../index.html#card-algo" class="nav-item" data-nav="card-algo">
-              <span class="nav-icon">🧮</span>
-              <span class="nav-label">算法演练与时空复杂度</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
-            </a>
-            <a href="../index.html#card-eda" class="nav-item" data-nav="card-eda">
-              <span class="nav-icon">🛠️</span>
-              <span class="nav-label">EDA 工具链与仿真流</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
-            </a>
-          </div>
-
-          <!-- 分类 4: 卷末札记 -->
-          <div class="nav-group">
-            <div class="nav-group-title">理论科普与札记</div>
             <a href="../index.html#about" class="nav-item" data-nav="about">
               <span class="nav-icon">📜</span>
-              <span class="nav-label">硬件工程哲学与底层认知</span>
-              <span class="nav-pill-badge badge-outline">札记</span>
+              <span class="nav-label">卷末札记与工程哲学</span>
             </a>
           </div>
         </nav>
@@ -142,7 +118,7 @@
             <span class="theme-icon">🌙</span>
             <span class="theme-label-text">深色 / 暖纸切换</span>
           </button>
-          <a class="footer-link" href="https://github.com/polohu886" target="_blank">GitHub</a>
+          <a class="footer-link" href="https://github.com/polohu886/khalil-blog" target="_blank" rel="noopener noreferrer">Repo ↗</a>
         </div>
       </aside>
 
@@ -3021,125 +2997,6 @@ if __name__ == &#x27;__main__&#x27;:
     <script src="../assets/vendor/katex/katex.min.js"></script>
     <script src="../assets/vendor/katex/auto-render.min.js"></script>
 
-    <!-- 交互行为脚本 -->
-    <script>
-      // 1. 本地 KaTeX 渲染
-      document.addEventListener("DOMContentLoaded", function() {
-        if (typeof renderMathInElement === "function") {
-          renderMathInElement(document.body, {
-            delimiters: [
-              {left: "$$", right: "$$", display: true},
-              {left: "$", right: "$", display: false}
-            ],
-            throwOnError: false
-          });
-        }
-      });
-
-      // 2. 复制 Markdown 全文
-      function copyMarkdownDoc() {
-        var rawText = document.getElementById("raw-markdown-content").textContent;
-        navigator.clipboard.writeText(rawText).then(function() {
-          alert("✓ Markdown 全文已成功复制到剪贴板！");
-        }).catch(function(err) {
-          console.error("复制失败:", err);
-        });
-      }
-
-      // 3. 单个代码块复制
-      function copyCodeBlock(btn) {
-        var pre = btn.closest(".code-block-wrapper").querySelector("pre code");
-        if (pre) {
-          navigator.clipboard.writeText(pre.innerText).then(function() {
-            var orig = btn.innerText;
-            btn.innerText = "已复制 ✓";
-            btn.style.borderColor = "var(--terracotta)";
-            setTimeout(function() {
-              btn.innerText = orig;
-              btn.style.borderColor = "";
-            }, 2000);
-          });
-        }
-      }
-
-      // 4. 明暗主题切换 (支持保存到 localStorage)
-            function toggleTheme() {
-        var html = document.documentElement;
-        html.classList.add("theme-transition");
-        var current = html.getAttribute("data-theme") || "light";
-        var next = current === "dark" ? "light" : "dark";
-        html.setAttribute("data-theme", next);
-        localStorage.setItem("khalil-theme", next);
-        updateThemeIcons(next);
-        setTimeout(function() {
-          html.classList.remove("theme-transition");
-        }, 250);
-      }
-
-      function updateThemeIcons(theme) {
-        var icons = document.querySelectorAll(".theme-icon");
-        icons.forEach(function(icon) {
-          icon.textContent = theme === "dark" ? "🌙" : "☀️";
-        });
-      }
-
-      (function initTheme() {
-        var saved = localStorage.getItem("khalil-theme") || "dark";
-        document.documentElement.setAttribute("data-theme", saved);
-        updateThemeIcons(saved);
-      })();
-
-      // 5. 移动端抽屉开关
-      var sidebarToggle = document.getElementById("sidebar-toggle");
-      var sidebar = document.getElementById("docs-sidebar");
-      if (sidebarToggle && sidebar) {
-        sidebarToggle.addEventListener("click", function() {
-          sidebar.classList.toggle("open");
-        });
-      }
-
-      // 6. 滚动进度指示与 TOC 高亮 (ScrollSpy)
-      window.addEventListener("scroll", function() {
-        var winScroll = document.documentElement.scrollTop || document.body.scrollTop;
-        var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-        var scrolled = (winScroll / height) * 100;
-        var bar = document.getElementById("reading-progress");
-        if (bar) bar.style.width = scrolled + "%";
-
-        // ScrollSpy TOC
-        var headers = document.querySelectorAll(".doc-h2, .doc-h3");
-        var scrollPos = winScroll + 120;
-        var currentActive = null;
-        headers.forEach(function(h) {
-          if (h.offsetTop <= scrollPos) {
-            currentActive = h.id;
-          }
-        });
-        if (currentActive) {
-          var tocLinks = document.querySelectorAll(".toc-link");
-          tocLinks.forEach(function(a) {
-            if (a.getAttribute("href") === "#" + currentActive) {
-              a.classList.add("active");
-            } else {
-              a.classList.remove("active");
-            }
-          });
-        }
-      });
-
-      // 7. 侧边栏实时过滤
-      function filterSidebarNav(query) {
-        var q = query.trim().toLowerCase();
-        var items = document.querySelectorAll("#sidebar-nav-tree .nav-item");
-        items.forEach(function(item) {
-          var text = item.textContent.toLowerCase();
-          if (!q || text.indexOf(q) !== -1) {
-            item.style.display = "flex";
-          } else {
-            item.style.display = "none";
-          }
-        });
-      }
-    </script>
+    <script src="../assets/site.js?v=20261227"></script>
   </body>
 </html>

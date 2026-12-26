@@ -13,8 +13,10 @@ import os
 import re
 import html
 
-WORKSPACE_DIR = r"E:\myweb\khalil-blog"
-SOURCE_MD = r"E:\Desktop\fpga实现任意滤波器基于zynq.md"
+from pathlib import Path
+
+WORKSPACE_DIR = str(Path(__file__).resolve().parent.parent)
+SOURCE_MD = os.path.join(WORKSPACE_DIR, "posts", "fpga-zynq-fir-filter.md")
 TARGET_HTML = os.path.join(WORKSPACE_DIR, "articles", "fpga-zynq-fir-filter.html")
 
 def inline_format(text):

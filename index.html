@@ -17,9 +17,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261002.v3" />
+    <meta name="theme-color" content="#fbf9f5" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Khalil — Digital Systems & Engineering Monograph" />
+    <meta property="og:description" content="Khalil 的个人工程典籍与硬件手记，记录数字逻辑设计、FPGA 实战、DSP 与底层体系结构推演。" />
+    <meta property="og:url" content="https://polohu886.github.io/khalil-blog/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="stylesheet" href="styles.css?v=20261227" />
   </head>
-  <body>
+  <body data-root="./">
     <!-- 顶部全宽阅读进度条 -->
     <div class="reading-progress-track" aria-hidden="true">
       <div class="reading-progress-bar" id="reading-progress"></div>
@@ -51,9 +57,6 @@
       <!-- =================================================================
            左栏：分类导航树 (Categories Sidebar)
            ================================================================= -->
-            <!-- =================================================================
-           左栏：分类导航树 (Categories Sidebar)
-           ================================================================= -->
       <aside class="docs-sidebar" id="docs-sidebar">
         <!-- 搜索框 -->
         <div class="sidebar-search">
@@ -79,12 +82,12 @@
             </a>
           </div>
 
-          <!-- 分类 1: FPGA 与数字信号处理 (完整长文) -->
+          <!-- 分类 1: 完整工程专著 -->
           <div class="nav-group">
-            <div class="nav-group-title">FPGA 与硬件工程</div>
+            <div class="nav-group-title">完整工程专著</div>
             <a href="articles/fpga-zynq-fir-filter.html" class="nav-item" data-nav="zynq">
               <span class="nav-icon">🔬</span>
-              <span class="nav-label">Zynq-7000 动态任意 FIR 滤波器</span>
+              <span class="nav-label">Zynq-7000 动态 FIR 滤波器</span>
               <span class="nav-pill-badge">NEW</span>
             </a>
             <a href="articles/fpga-lcd-sd-card-image-display.html" class="nav-item" data-nav="gowin">
@@ -94,43 +97,16 @@
             </a>
           </div>
 
-          <!-- 分类 2: 体系结构与总线 (专题卡片) -->
+          <!-- 分类 2: 本页导览 -->
           <div class="nav-group">
-            <div class="nav-group-title">体系结构与总线</div>
-            <a href="#card-arch" class="nav-item" data-nav="card-arch">
-              <span class="nav-icon">🏛️</span>
-              <span class="nav-label">计算机体系结构手记</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
+            <div class="nav-group-title">本页导览</div>
+            <a href="#cards-grid-title" class="nav-item" data-nav="cards">
+              <span class="nav-icon">🧭</span>
+              <span class="nav-label">研究方向与归档</span>
             </a>
-            <a href="#card-bus" class="nav-item" data-nav="card-bus">
-              <span class="nav-icon">🔌</span>
-              <span class="nav-label">总线协议与物理层通信</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
-            </a>
-          </div>
-
-          <!-- 分类 3: 算法与工具链 (专题卡片) -->
-          <div class="nav-group">
-            <div class="nav-group-title">算法与工具链</div>
-            <a href="#card-algo" class="nav-item" data-nav="card-algo">
-              <span class="nav-icon">🧮</span>
-              <span class="nav-label">算法演练与时空复杂度</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
-            </a>
-            <a href="#card-eda" class="nav-item" data-nav="card-eda">
-              <span class="nav-icon">🛠️</span>
-              <span class="nav-label">EDA 工具链与仿真流</span>
-              <span class="nav-pill-badge badge-outline">卡片</span>
-            </a>
-          </div>
-
-          <!-- 分类 4: 卷末札记 -->
-          <div class="nav-group">
-            <div class="nav-group-title">理论科普与札记</div>
             <a href="#about" class="nav-item" data-nav="about">
               <span class="nav-icon">📜</span>
-              <span class="nav-label">硬件工程哲学与底层认知</span>
-              <span class="nav-pill-badge badge-outline">札记</span>
+              <span class="nav-label">卷末札记与工程哲学</span>
             </a>
           </div>
         </nav>
@@ -141,7 +117,7 @@
             <span class="theme-icon">🌙</span>
             <span class="theme-label-text">深色 / 暖纸切换</span>
           </button>
-          <a class="footer-link" href="https://github.com/polohu886" target="_blank">GitHub</a>
+          <a class="footer-link" href="https://github.com/polohu886/khalil-blog" target="_blank" rel="noopener noreferrer">Repo ↗</a>
         </div>
       </aside>
 
@@ -299,7 +275,7 @@
             <div class="project-card" id="card-arch">
               <div class="card-top-meta">
                 <span class="card-topic-badge">ARCHITECTURE</span>
-                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">ARCHIVE · 卡片</span>
+                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">研究方向 · 筹备中</span>
               </div>
               <h4>计算机体系结构与硬件底座手记</h4>
               <p>梳理 CPU 流水线冒险、分支预测器、Cache 一致性协议与操作系统底层机制，构建自底向上的坚固工程认知。</p>
@@ -313,7 +289,7 @@
             <div class="project-card" id="card-bus">
               <div class="card-top-meta">
                 <span class="card-topic-badge">HARDWARE BUS</span>
-                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">PROTOCOLS · 卡片</span>
+                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">研究方向 · 筹备中</span>
               </div>
               <h4>总线协议与物理层通信实践</h4>
               <p>从 SPI、I2C 串行通信到差分信号电平握手，深入解析时钟极性、相位配置与硬件消抖处理。</p>
@@ -327,7 +303,7 @@
             <div class="project-card" id="card-algo">
               <div class="card-top-meta">
                 <span class="card-topic-badge">ALGORITHMS</span>
-                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">ONGOING · 卡片</span>
+                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">研究方向 · 筹备中</span>
               </div>
               <h4>算法练习与时空复杂度复盘</h4>
               <p>高频核心数据结构、状态机动态规划与图论的严格数学推导，注重状态转移方程的渐进边界与时空复杂度证明。</p>
@@ -341,7 +317,7 @@
             <div class="project-card" id="card-eda">
               <div class="card-top-meta">
                 <span class="card-topic-badge">TOOLCHAIN</span>
-                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">DEV EXP · 卡片</span>
+                <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-dim);">研究方向 · 筹备中</span>
               </div>
               <h4>EDA 工具链与数字仿真工作流</h4>
               <p>主流 EDA 软件环境配置、仿真自动化脚本（Makefile / Shell）、Linux 终端套件与协同最佳实践。</p>
@@ -433,128 +409,6 @@
       </aside>
     </div>
 
-    <!-- 交互行为脚本 -->
-    <script>
-      function copyIntroText() {
-        var text = document.querySelector(".article-title-block").innerText;
-        navigator.clipboard.writeText(text).then(function() {
-          alert("✓ 卷首导读已成功复制到剪贴板！");
-        });
-      }
-
-            function toggleTheme() {
-        var html = document.documentElement;
-        html.classList.add("theme-transition");
-        var current = html.getAttribute("data-theme") || "light";
-        var next = current === "dark" ? "light" : "dark";
-        html.setAttribute("data-theme", next);
-        localStorage.setItem("khalil-theme", next);
-        updateThemeIcons(next);
-        setTimeout(function() {
-          html.classList.remove("theme-transition");
-        }, 250);
-      }
-
-      function updateThemeIcons(theme) {
-        var icons = document.querySelectorAll(".theme-icon");
-        icons.forEach(function(icon) {
-          icon.textContent = theme === "dark" ? "🌙" : "☀️";
-        });
-      }
-
-      (function initTheme() {
-        var saved = localStorage.getItem("khalil-theme") || "dark";
-        document.documentElement.setAttribute("data-theme", saved);
-        updateThemeIcons(saved);
-      })();
-
-      var sidebarToggle = document.getElementById("sidebar-toggle");
-      var sidebar = document.getElementById("docs-sidebar");
-      if (sidebarToggle && sidebar) {
-        sidebarToggle.addEventListener("click", function() {
-          sidebar.classList.toggle("open");
-        });
-      }
-
-      // 核心修复：点击左侧侧边栏项，立即切换 active 选中状态！
-      document.querySelectorAll("#sidebar-nav-tree .nav-item").forEach(function(item) {
-        item.addEventListener("click", function() {
-          var href = item.getAttribute("href");
-          if (href && href.startsWith("#")) {
-            document.querySelectorAll("#sidebar-nav-tree .nav-item").forEach(function(el) {
-              el.classList.remove("active");
-            });
-            item.classList.add("active");
-          }
-        });
-      });
-
-      // 滚动监听：双向联动右侧 TOC 与左侧侧边栏！
-      window.addEventListener("scroll", function() {
-        var winScroll = document.documentElement.scrollTop || document.body.scrollTop;
-        var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-        var scrolled = (winScroll / height) * 100;
-        var bar = document.getElementById("reading-progress");
-        if (bar) bar.style.width = scrolled + "%";
-
-        var sections = [
-          {id: "prologue", el: document.getElementById("prologue"), nav: "prologue"},
-          {id: "notice", el: document.getElementById("notice"), nav: "prologue"},
-          {id: "chapter-01", el: document.getElementById("chapter-01"), nav: "prologue"},
-          {id: "card-arch", el: document.getElementById("card-arch"), nav: "card-arch"},
-          {id: "card-bus", el: document.getElementById("card-bus"), nav: "card-bus"},
-          {id: "card-algo", el: document.getElementById("card-algo"), nav: "card-algo"},
-          {id: "card-eda", el: document.getElementById("card-eda"), nav: "card-eda"},
-          {id: "chapter-02", el: document.getElementById("chapter-02"), nav: "card-eda"},
-          {id: "chapter-03", el: document.getElementById("chapter-03"), nav: "about"},
-          {id: "about", el: document.getElementById("about"), nav: "about"}
-        ];
-
-        var scrollPos = winScroll + 180;
-        var currentSection = null;
-        var currentNav = null;
-        sections.forEach(function(s) {
-          if (s.el && s.el.offsetTop <= scrollPos) {
-            currentSection = s.id;
-            currentNav = s.nav;
-          }
-        });
-
-        // 联动右侧 TOC
-        if (currentSection) {
-          document.querySelectorAll(".toc-link").forEach(function(a) {
-            if (a.getAttribute("href") === "#" + currentSection) {
-              a.classList.add("active");
-            } else {
-              a.classList.remove("active");
-            }
-          });
-        }
-
-        // 联动左侧侧边栏导航高亮！
-        if (currentNav) {
-          document.querySelectorAll("#sidebar-nav-tree .nav-item").forEach(function(item) {
-            if (item.getAttribute("data-nav") === currentNav) {
-              item.classList.add("active");
-            } else if (item.getAttribute("data-nav")) {
-              item.classList.remove("active");
-            }
-          });
-        }
-      });
-
-      function filterSidebarNav(query) {
-        var q = query.trim().toLowerCase();
-        var items = document.querySelectorAll("#sidebar-nav-tree .nav-item");
-        items.forEach(function(item) {
-          var text = item.textContent.toLowerCase();
-          if (!q || text.indexOf(q) !== -1) {
-            item.style.display = "flex";
-          } else {
-            item.style.display = "none";
-          }
-        });
-      }
-    </script>
+    <script src="./assets/site.js?v=20261227"></script>
   </body>
 </html>
