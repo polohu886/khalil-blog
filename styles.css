@@ -168,7 +168,7 @@ button:focus-visible {
 .prologue-card {
   padding: var(--space-8) var(--space-10);
   margin-bottom: var(--space-10);
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--line-card);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
@@ -271,7 +271,7 @@ button:focus-visible {
    Featured Plate Card (Plate I: Full-Width Framed Module)
    ========================================================================== */
 .plate-featured-card {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--line-card);
   border-radius: var(--radius-lg);
   padding: var(--space-8) var(--space-10);
@@ -412,7 +412,7 @@ button:focus-visible {
 }
 
 .project-card {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--line-card);
   border-radius: var(--radius-md);
   padding: var(--space-6);
@@ -489,7 +489,7 @@ button:focus-visible {
    Article Card Module (Chapter II)
    ========================================================================== */
 .article-entry-card {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--line-card);
   border-radius: var(--radius-md);
   padding: var(--space-6) var(--space-8);
@@ -538,7 +538,7 @@ button:focus-visible {
    Philosophy / Marginalia Card (Chapter III)
    ========================================================================== */
 .philosophy-card {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--line-card);
   border-radius: var(--radius-md);
   padding: var(--space-8) var(--space-10);
@@ -861,7 +861,7 @@ html[data-theme="light"] {
   background: transparent;
   border: none;
   outline: none;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-black);
   width: 100%;
   font-family: inherit;
@@ -908,7 +908,7 @@ html[data-theme="light"] {
 
 .nav-group-title {
   font-family: "Noto Serif SC", serif;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-muted);
   letter-spacing: 0.05em;
@@ -923,8 +923,8 @@ html[data-theme="light"] {
   gap: 8px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--ink-body);
   transition: all var(--transition-fast);
   margin-bottom: 3px;
@@ -1002,7 +1002,7 @@ html[data-theme="light"] {
   background: transparent;
   border: 1px solid var(--sidebar-border);
   color: var(--ink-body);
-  font-size: 11.5px;
+  font-size: 12.5px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1042,6 +1042,8 @@ html[data-theme="light"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 32px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line-card);
@@ -1050,6 +1052,7 @@ html[data-theme="light"] {
 .action-left, .action-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1066,6 +1069,7 @@ html[data-theme="light"] {
   font-family: inherit;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: all var(--transition-fast);
 }
 
@@ -1090,13 +1094,15 @@ html[data-theme="light"] {
 .article-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   font-family: "DM Mono", monospace;
   font-size: 11px;
   color: var(--terracotta);
   font-weight: 600;
   letter-spacing: 0.05em;
   margin-bottom: 12px;
+  line-height: 1.5;
 }
 
 .meta-sep {
@@ -1391,7 +1397,7 @@ html[data-theme="light"] {
 
 .toc-link {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-muted);
   padding: 4px 8px;
   border-left: 2px solid transparent;
@@ -1404,7 +1410,7 @@ html[data-theme="light"] {
 
 .toc-link.level-3 {
   padding-left: 18px;
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .toc-link:hover {
@@ -1460,6 +1466,30 @@ html[data-theme="light"] {
   }
   .docs-main {
     padding: 24px 20px 60px;
+  }
+}
+
+@media (max-width: 430px) {
+  .docs-main {
+    padding: 20px 16px 56px;
+  }
+  .article-action-bar {
+    align-items: stretch;
+  }
+  .action-left,
+  .action-right {
+    width: 100%;
+  }
+  .doc-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .article-meta-row {
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+  }
+  .article-main-title {
+    font-size: 24px;
   }
 }
 

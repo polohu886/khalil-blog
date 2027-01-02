@@ -2,7 +2,7 @@
 
 个人工程典籍与硬件手记静态站点，记录数字逻辑设计（FPGA / Verilog HDL）、高速信号处理、通信总线与底层体系结构推演。
 
-- **在线访问**：https://polohu886.github.io/khalil-blog/
+- **在线访问**：https://polohu.me/
 - **设计系统**：[DESIGN.md](./DESIGN.md)（暖纸陶土红 Editorial Bookish 排版规范）
 
 ---
@@ -12,7 +12,7 @@
 | 篇目 | 主题与要点 | 原文 |
 | --- | --- | --- |
 | **Zynq-7000 动态任意 FIR 滤波器** | 50 MSPS 实时采样、400 阶偶对称滤波流水线、在线重载握手与踩坑复盘 | [HTML](./articles/fpga-zynq-fir-filter.html) · [MD](./posts/fpga-zynq-fir-filter.md) |
-| **GOWIN LCD 显示 SD 卡图片** | 24-bit RGB 消隐区同步时序推导、SDIO 4-bit 状态机与 FAT32 文件读取 | [HTML](./articles/fpga-lcd-sd-card-image-display.html) · [MD](./posts/fpga-lcd-sd-card-image-display.md) |
+| **GOWIN LCD 显示 SD 卡图片** | 24-bit RGB 消隐区同步时序推导、SDIO 物理层状态机与 FAT32 文件读取 | [HTML](./articles/fpga-lcd-sd-card-image-display.html) · [MD](./posts/fpga-lcd-sd-card-image-display.md) |
 
 ---
 
@@ -24,18 +24,28 @@
 - **图片灯箱缩放**：点击正文任意时序图/波形图即可放大浏览
 - **本地 KaTeX 公式渲染**：离线可用的数学公式排版，不依赖外部 CDN
 - **暖纸 / 深色双主题**：`<head>` 同步初始化主题，避免首屏闪烁
+- **SEO 与订阅**：canonical / Open Graph / Twitter Card、`sitemap.xml`、`feed.xml`
 
 ---
 
 ## 本地预览
 
-纯静态站点，无需构建工具：
+纯静态站点。修改 `posts/` 中的 Markdown 后先编译，再启动本地服务器：
 
 ```bash
+python scripts/build_docs.py
 python -m http.server 8000
 ```
 
-浏览器打开 `http://localhost:8000` 即可预览。
+浏览器打开 `http://localhost:8000` 即可预览。站点使用相对路径，因此本地根路径与 `https://polohu.me/` 均可正常加载。
+
+---
+
+## 自定义域名与 GitHub Pages
+
+仓库根目录包含 `CNAME`（`polohu.me`）。将域名 DNS 指向 GitHub Pages 后，站点会以根路径 `https://polohu.me/` 发布。
+
+`.github/workflows/build-and-deploy.yml` 会在 Pull Request 与 `main` 推送时运行 `scripts/build_docs.py` 并校验生成结果。GitHub Pages 继续从 `main` 分支根目录发布静态文件，因此 `CNAME`、文章页、站点地图和 RSS 会随合并自动上线。
 
 ---
 
@@ -46,6 +56,9 @@ khalil-blog/
 ├── index.html              # 首页导读与工程图版
 ├── styles.css              # 全站样式与明暗主题令牌
 ├── DESIGN.md               # 设计系统说明
+├── CNAME                   # 自定义域名 polohu.me
+├── sitemap.xml             # 站点地图
+├── feed.xml                # RSS 订阅
 ├── articles/               # 编译后的专著 HTML 页面
 ├── posts/                  # 原始 Markdown 文稿
 ├── assets/
@@ -54,6 +67,8 @@ khalil-blog/
 │   ├── images/             # 文章配图
 │   ├── posts/              # 文章配图
 │   └── vendor/             # 本地 KaTeX 与 Marked 依赖
-└── scripts/
-    └── build_docs.py       # Markdown -> HTML 编译脚本
+├── scripts/
+│   └── build_docs.py       # Markdown -> HTML / sitemap / RSS 编译脚本
+└── .github/workflows/
+    └── build-and-deploy.yml
 ```

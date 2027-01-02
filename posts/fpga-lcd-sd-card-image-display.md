@@ -1,27 +1,30 @@
-FPGA实现LCD显示SD卡内的图片：（基于GOWIN）
+# FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN）
 
-要想实现FPGA驱动LCD显示SD卡的图片 我们首先需要了解LCD常见的接口协议：例如SPI IIC RGB等等 由于当前本项目使用的是RGB协议 那就讲解一下这个RGB协议
+要想实现 FPGA 驱动 LCD 显示 SD 卡中的图片，我们首先需要了解 LCD 常见的接口协议，例如 SPI、IIC、RGB 等。由于当前本项目使用的是 RGB 协议，下面先讲解这一协议。
 
-RGB具有以下特性：
+RGB 接口具有以下特性：
 
-- 24位RGB并行接口
+- 24 位 RGB 并行接口
 - 同步时序驱动
-- 支持高分辨率（1024×768以上）
-- 支持高刷新率（60Hz以上）
+- 支持高分辨率（1024×768 以上）
+- 支持高刷新率（60Hz 以上）
 - 实时显示，无缓存
 
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-interface.png" alt="image-20260904010229616" style="zoom: 67%;" />
+![RGB 并行接口示意](../assets/posts/fpga-lcd-sd-card-image-display/rgb-interface.png)
 
-RGB时序参数
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-a.png" alt="image-20260904010433641" style="zoom:50%;" /><img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-b.png" alt="image-20260904010455980" style="zoom:50%;" />
+## RGB 时序参数
 
-典型的RGB时序参数
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-example.png" alt="image-20260904010615041" style="zoom:67%;" />
+![RGB 时序参数（一）](../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-a.png)
 
-在此有些人可能对行，场以及前沿后沿不是很了解
-简单来说 行就是第几行 场就是第几帧
+![RGB 时序参数（二）](../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-b.png)
 
-前沿（Front Porch）和后沿（Back Porch）属于**消隐区（Blanking Interval）\**的一部分，它们的主要作用是\**给硬件（显示驱动芯片、电子枪或数据传输接口）留出足够的反应与同步缓冲时间**，防止图像出现拉丝、错位或边缘缺失。
+### 典型的 RGB 时序参数
+
+![典型 RGB 时序参数示例](../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-example.png)
+
+在此有些人可能对行、场以及前沿、后沿不是很了解。简单来说，行就是第几行，场就是第几帧。
+
+前沿（Front Porch）和后沿（Back Porch）属于**消隐区（Blanking Interval）**的一部分，它们的主要作用是**给硬件（显示驱动芯片、电子枪或数据传输接口）留出足够的反应与同步缓冲时间**，防止图像出现拉丝、错位或边缘缺失。
 
 这一概念最早源于阴极射线管（CRT）大头显示器时代，但在现在的 LCD/OLED 显示屏中依然被强制保留。
 
@@ -37,14 +40,14 @@ RGB时序参数
   - **含义**：**同步信号结束之后**，到下一个**有效数据开始发送之前**的这段等待时间。
   - **作用**：给屏幕驱动芯片内部的时钟恢复电路（PLL）、偏置电压稳定电路以及行/列地址解码器留出充足的建立时间。只有等信号彻底稳定后，再拉高 `DE` 开始发数据，才能保证左侧/上侧的第一个像素点位置精准无偏。
 
-  ### 消隐区的四个组成部分（以行扫描为例）
+### 消隐区的四个组成部分（以行扫描为例）
 
-  一行完整的 RGB 扫描时间（`H_TOTAL`）在时序上分为 4 个阶段：
+一行完整的 RGB 扫描时间（`H_TOTAL`）在时序上分为 4 个阶段：
 
 | **阶段名称**             | **Verilog 代码中的条件判断**                      | **信号状态**        | **硬件在做什么**                      |
 | ------------------------ | ------------------------------------------------- | ------------------- | ------------------------------------- |
 | **行同步区 (Sync)**      | `h_cnt < H_SYNC_WIDTH`                            | `HSYNC = 0`         | 发出复位/换行命令                     |
-| **行后沿 (Back Porch)**  | `H_SYNC_WIDTH <= h_cnt < (Sync + Back)`           | `HSYNC = 1, DE = 0` | 驱动芯片准备准备，稳定电压与时钟      |
+| **行后沿 (Back Porch)**  | `H_SYNC_WIDTH <= h_cnt < (Sync + Back)`           | `HSYNC = 1, DE = 0` | 驱动芯片准备，稳定电压与时钟      |
 | **有效显示区 (Active)**  | `(Sync + Back) <= h_cnt < (Sync + Back + Active)` | **`DE = 1`**        | **屏幕点亮，逐个像素刷出颜色**        |
 | **行前沿 (Front Porch)** | `(Sync + Back + Active) <= h_cnt < H_TOTAL`       | `DE = 0`            | 数据发完了，收尾缓冲，准备下一次 Sync |
 
@@ -121,14 +124,15 @@ always @(posedge pclk) begin
 end
 ```
 
-接下来讲解一下时序参数要如何计算：
-1.像素时钟频率计算：
+## 时序参数计算
 
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-formula.png" alt="image-20260904012755918" style="zoom: 67%;" />
+### 1. 像素时钟频率计算
 
-2.示例：
+![像素时钟频率计算公式](../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-formula.png)
 
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-example.png" alt="image-20260904012848430" style="zoom: 67%;" />
+### 2. 示例
+
+![像素时钟频率计算示例](../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-example.png)
 
 这里算出的 **27.7MHz** 和实际工业标准的 **33.26MHz（通常习惯称 33.3MHz）** 差了不少，主要是因为“选取的消隐区参数不同”**以及**“遵循的标准规范（如 VESA CVT 标准）不同”。
 
@@ -168,9 +172,9 @@ $$PCLK_{\text{标准}} = 1056 \times 525 \times 60 \text{ Hz} \approx 33,264,000
 
     这超出了 60Hz 的设计初衷，部分屏幕可能会因此出现花屏或无法显示。
 
-3.刷新率计算：
+### 3. 刷新率计算
 
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/refresh-rate-formula.png" alt="image-20260904013033252" style="zoom:67%;" />
+![刷新率计算公式](../assets/posts/fpga-lcd-sd-card-image-display/refresh-rate-formula.png)
 
 在电路设计和 FPGA/MCU 驱动开发中，**计算刷新率的核心作用是验证时序配置是否合规，防止硬件烧屏、花屏或无法显示**。
 
@@ -205,53 +209,62 @@ $$\text{一帧耗时} = \frac{1}{\text{刷新率}} = \frac{1}{71.8\text{Hz}} \ap
 
 在编写图形库（如 LVGL）或渲染动画时，开发人员需要知道每隔多少毫秒（如 $13.92\text{ms}$）才会触发一次 `VSYNC` 中断，以此来精准控制帧缓冲（Frame Buffer）的切换时机，避免画面产生撕裂（Tearing）。
 
-接下来我们来了解一下SD卡
+## SD 卡与 SDIO 协议
 
-2.1.1 SD卡的分类与特点
-SD卡（Secure Digital Card）是一种基于半导体快闪记忆器的新一代记忆设备。它广泛应用于便携式设备中，如数码相机、智能手机、平板电脑和嵌入式系统等。SD卡的主要特点包括高速数据传输、小尺寸设计、良好的兼容性及优越的数据安全性。
+### SD 卡的分类与特点
 
-SD卡的分类主要按照其容量大小和速度等级，包括SDSC（标准容量）、SDHC（高容量）和SDXC（扩展容量）等类型。每种类型的SD卡都有其独特的优势，例如SDXC类型支持高达2TB的存储容量和更高的传输速度。
+SD 卡（Secure Digital Card）是一种基于半导体快闪记忆器的新一代记忆设备。它广泛应用于便携式设备中，如数码相机、智能手机、平板电脑和嵌入式系统等。SD 卡的主要特点包括高速数据传输、小尺寸设计、良好的兼容性及优越的数据安全性。
 
-2.1.2 SD卡的电气特性与接口
-SD卡的电气特性包括供电电压、总线类型和数据传输速率。SD卡标准支持3.3V和1.8V的供电电压。总线类型根据SD卡版本的不同而有所差异，主要有SD模式、SPI模式和SDIO模式。在FPGA中，通常使用SPI模式进行读写操作，因为它的协议相对简单，对FPGA资源要求较低。
+SD 卡的分类主要按照其容量大小和速度等级，包括 SDSC（标准容量）、SDHC（高容量）和 SDXC（扩展容量）等类型。每种类型的 SD 卡都有其独特的优势，例如 SDXC 类型支持高达 2TB 的存储容量和更高的传输速度。
 
-SD卡的接口是用于与外部设备通信的物理连接点。典型的SD卡接口包括数据线、命令线和电源线。数据线负责传输用户数据，命令线用于发送命令和接收响应，电源线提供必需的电能。
+### SD 卡的电气特性与接口
 
-2.2 SD卡在FPGA中的读写流程
-2.2.1 读写操作的初始化过程
-初始化是SD卡读写操作的第一步，需要确保FPGA与SD卡正确地建立了通信连接。初始化过程主要包括上电、时钟频率设定、通信模式选择、复位以及识别SD卡。
+SD 卡的电气特性包括供电电压、总线类型和数据传输速率。SD 卡标准支持 3.3V 和 1.8V 的供电电压。总线类型根据 SD 卡版本的不同而有所差异，主要有 SD 模式、SPI 模式和 SDIO 模式。在 FPGA 中，通常使用 SPI 模式进行读写操作，因为它的协议相对简单，对 FPGA 资源要求较低。
 
-通常，初始化过程遵循SD卡协议的步骤：
+SD 卡的接口是用于与外部设备通信的物理连接点。典型的 SD 卡接口包括数据线、命令线和电源线。数据线负责传输用户数据，命令线用于发送命令和接收响应，电源线提供必需的电能。
 
-上电复位SD卡，确保卡片处于待命状态。
-根据SD卡支持的时钟频率设置FPGA的时钟输出。
-选择适当的通信模式（例如SPI模式）并发送复位命令。
-发送初始化命令序列，等待SD卡响应以确认其工作状态。
-进行卡识别过程，获取SD卡的容量、速度等级等参数信息。
-SD卡的读取接口一般为SPI和SDIO接口 SPI较为常见 现在来介绍一下这个SDIO接口
-SDIO接口的特点与优势
-SDIO（Secure Digital Input/Output）接口是一种多功能接口，可同时支持数据通信和I/O操作。与传统的SPI接口相比，SDIO提供了更高的带宽和更丰富的功能。SDIO接口支持以下特点：
+### SD 卡在 FPGA 中的读写流程
 
-高速数据传输：支持高达50MHz的时钟频率，比SPI更高。
-多功能支持：除了数据传输外，还支持如蓝牙、Wi-Fi等无线模块。
-即插即用：设备连接和断开时无需重启系统。
-节省I/O引脚：单个SDIO设备最多可使用6个从属接口，且每个接口可以共享数据和命令线。
+#### 读写操作的初始化过程
 
-在FPGA中应用SDIO接口，需要根据SDIO协议的技术规范来设计相应的硬件逻辑。SDIO通信的实现涉及到更为复杂的协议处理和设备管理。以下为一些关键点：
+初始化是 SD 卡读写操作的第一步，需要确保 FPGA 与 SD 卡正确地建立了通信连接。初始化过程主要包括上电、时钟频率设定、通信模式选择、复位以及识别 SD 卡。
 
-- 配置SDIO设备的速率和协议参数。
+通常，初始化过程遵循 SD 卡协议的步骤：
+
+1. 上电复位 SD 卡，确保卡片处于待命状态。
+2. 根据 SD 卡支持的时钟频率设置 FPGA 的时钟输出。
+3. 选择适当的通信模式（例如 SPI 模式）并发送复位命令。
+4. 发送初始化命令序列，等待 SD 卡响应以确认其工作状态。
+5. 进行卡识别过程，获取 SD 卡的容量、速度等级等参数信息。
+
+SD 卡的读取接口一般为 SPI 和 SDIO 接口，其中 SPI 较为常见。下面介绍本工程使用的 SDIO 接口。
+
+### SDIO 接口的特点与优势
+
+SDIO（Secure Digital Input/Output）接口是一种多功能接口，可同时支持数据通信和 I/O 操作。与传统的 SPI 接口相比，SDIO 提供了更高的带宽和更丰富的功能。SDIO 接口支持以下特点：
+
+- 高速数据传输：支持高达 50MHz 的时钟频率，比 SPI 更高。
+- 多功能支持：除了数据传输外，还支持如蓝牙、Wi-Fi 等无线模块。
+- 即插即用：设备连接和断开时无需重启系统。
+- 节省 I/O 引脚：单个 SDIO 设备最多可使用 6 个从属接口，且每个接口可以共享数据和命令线。
+
+在 FPGA 中应用 SDIO 接口，需要根据 SDIO 协议的技术规范来设计相应的硬件逻辑。SDIO 通信的实现涉及到更为复杂的协议处理和设备管理。以下为一些关键点：
+
+- 配置 SDIO 设备的速率和协议参数。
 - 处理设备插入和移除事件。
 - 实现数据和命令的多路复用传输。
 
-SDIO接口实现较为复杂 下面引入本工程的代码 以便讲解和分析
+SDIO 接口实现较为复杂，下面引入本工程的代码，以便讲解和分析。
 
-1.sdcmd_ctrl 最底层 SD 总线控制：
+## 核心 Verilog 状态机模块
+
+### 1. `sdcmd_ctrl`：最底层 SD 总线控制
 
 - 产生 `sdclk`；
 - 驱动/释放双向 `sdcmd`；
 - 发送 48-bit SD 命令；
 - 接收命令响应；
-- 处理 CRC、超时和 `busy/done`
+- 处理 CRC、超时和 `busy/done`。
 
 ```verilog
 //--------------------------------------------------------------------------------------------------------
@@ -295,7 +308,7 @@ initial sdclk = 1'b0;
 localparam [7:0] TIMEOUT = 8'd250;
 
 // 三态总线控制信号
-reg sdcmdoe  = 1 me'b0;               // 三态门使能: 1-驱动输出, 0-高阻输入
+reg sdcmdoe  = 1'b0;               // 三态门使能: 1-驱动输出, 0-高阻输入
 reg sdcmdout = 1'b1;               // 输出到 sdcmd 上的串行数据 (默认保持高电平空闲)
 
 // sdcmd 双向三态总线驱动控制逻辑
@@ -340,7 +353,7 @@ reg  [ 7:0] cnt3 = 8'b0;           // 计数器3: 等待 SD 卡响应超时计�
 reg  [ 7:0] cnt4 = 8'hff;          // 计数器4: 响应接收移位计数器
 
 //--------------------------------------------------------------------------------------------------------
-// 主时序逻辑逻辑控制块
+// 主时序逻辑控制块
 //--------------------------------------------------------------------------------------------------------
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin
@@ -355,7 +368,7 @@ always @ (posedge clk or negedge rstn)
         cnt1 <= 16'b0;
         cnt2 <= 6'h3f;
         cnt3 <= 8'b0;
-        cnt4 <= 8 me'hff;
+        cnt4 <= 8'hff;
     end else begin
         // 默认将脉冲信号清零 (单周期脉冲)
         {done, timeout, syntaxe} <= 3'b000;
@@ -385,7 +398,7 @@ always @ (posedge clk or negedge rstn)
             cnt4 <= 8'd134;       // 加载接收阶段控制参数
         end else if (done) begin
             // 【完成状态】: 命令交互完成，清除忙标志
-            busy <= 1 me'b0;
+            busy <= 1'b0;
         end else if (clkcnt == clkdivr) begin
             // 【数据发送阶段】: 在 sdclk 下降沿更新输出数据 (确保 SD 卡在上升沿能稳定采样)
             {sdcmdoe, sdcmdout} <= 2'b01; // 默认切回高阻，输出高电平
@@ -435,14 +448,13 @@ always @ (posedge clk or negedge rstn)
 endmodule
 ```
 
-代码部分涉及到很多状态机的内容，有些复杂的问题可以咨询ai详细介绍一下代码
+代码部分涉及到较多状态机细节，阅读时可对照下方模块结构图理解各端口职责。
 
-<pre class="module-diagram" aria-label="sdcmd_ctrl IP 模块结构图">
+```text
 =========================================================================================
 
                                      sdcmd_ctrl IP 模块
 =========================================================================================
-</pre>
                                      +---------------+
                                      |  sdcmd_ctrl   |
                                      |               |
@@ -468,8 +480,9 @@ endmodule
                                      |               | ====> resparg [31:0] (32位响应参数)
                                      +---------------+
 =========================================================================================
+```
 
-2.sd_reader.svSD 卡协议控制层：
+### 2. `sd_reader`：SD 卡协议控制层
 
 
 
@@ -543,7 +556,7 @@ localparam [15:0] FASTCLKDIV = 16'd1 << CLK_DIV ;
 localparam [15:0] SLOWCLKDIV = FASTCLKDIV * (SIMULATE ? 16'd2 : 16'd48); // 初始化阶段需用 400kHz 左右低速时钟
 
 // 内部控制寄存器
-reg        start      = 1 me / 1'b0;    // 触发底层 sdcmd_ctrl 发送命令的使能信号
+reg        start      = 1'b0;    // 触发底层 sdcmd_ctrl 发送命令的使能信号
 reg [15:0] precnt     = 0;          // 发送命令前的时钟延时等待计数
 reg [ 5:0] cmd        = 0;          // 当前发送的 SD 命令号 (如 CMD0, CMD8 等)
 reg [31:0] arg        = 0;          // 当前发送命令携带的 32-bit 参数
@@ -566,7 +579,7 @@ reg [3:0] sdcmd_stat = CMD0;
 
 // 数据接收控制相关的局部变量与状态机
 reg        sdclkl = 1'b0;           // 用于对 sdclk 进行打拍边沿检测
-localparam [2:0] RWAIT=3'd0, RDURING=3'd1, RTAIL=3 me / 3'd2,
+localparam [2:0] RWAIT=3'd0, RDURING=3'd1, RTAIL=3'd2,
                  RDONE=3'd3, RTIMEOUT=3'd4;
 reg [2:0] sddat_stat = RWAIT;       // 数据接收状态机
 reg [31:0] ridx   = 0;              // 数据位/字节接收计数器
@@ -762,7 +775,7 @@ always @ (posedge clk or negedge rstn)
 endmodule
 ```
 
-<pre class="module-diagram" aria-label="sd_reader IP 顶层模块结构图">
+```text
 sd_reader IP 顶层模块
                        +---------------------------+
                        |         sd_reader         |
@@ -787,11 +800,11 @@ rdone <-----------------|   +-------------------+   | ----> outen  (数据有效
                        |   |   & 字节解包逻辑  |   |
                        |   +-------------------+   |
                        +---------------------------+
-</pre>
+```
 
 
 
-3.sd_file_list_reader.sv文件系统层：
+### 3. `sd_file_list_reader`：文件系统层
 
 - 保存 512-byte 扇区；
 - 解析 MBR/DBR；
@@ -819,7 +832,7 @@ rdone <-----------------|   +-------------------+   | ----> outen  (数据有效
 module sd_file_list_reader #(
     // 参数说明：分频系数，用于配合系统时钟频率产生合适速率的SD卡时钟
     parameter      [2:0] CLK_DIV               = 3'd2,          // clk =   0~ 25MHz 时，设置为 3'd1
-                                                                // clk =  25~ 50MHz 时，设置为 3 me2
+                                                                // clk =  25~ 50MHz 时，设置为 3'd2
                                                                 // clk =  50~100MHz 时，设置为 3'd3
                                                                 // clk = 100~200MHz 时，设置为 3'd4
                                                                 // ......
@@ -910,7 +923,7 @@ reg         search_fat = 1'b0;                // 标志位：1 表示当前正�
 
 // 文件系统解析主状态机定义
 localparam [2:0] RESET         = 3'd0,        // 复位与初始参数配置状态
-                 SEARCH_MBR    = 3 me1,        // 搜索并解析主引导记录 (MBR)
+                 SEARCH_MBR    = 3'd1,        // 搜索并解析主引导记录 (MBR)
                  SEARCH_DBR    = 3'd2,        // 搜索并解析 DOS 引导扇区 (DBR / Boot Sector)
                  LS_ROOT_FAT16 = 3'd3,        // 遍历解析 FAT16 根目录
                  LS_ROOT_FAT32 = 3'd4,        // 遍历解析 FAT32 根目录
@@ -978,9 +991,9 @@ wire [15:0] rootdir_itemcount  =   {sector_content[9'h012],sector_content[9'h011
 reg  [31:0] sectors_per_fat = 0;
 reg  [31:0] root_cluster    = 0;
 
-// 组合逻辑组合解析：判断是 FAT16 还是 FAT32，并提取 FAT 表大小和根目录簇号
+// 组合逻辑解析：判断是 FAT16 还是 FAT32，并提取 FAT 表大小和根目录簇号
 always @ (*) begin    
-    sectors_per_fat   = {16'h0, sector_content[9'h017], sector_content[9 me6]};
+    sectors_per_fat   = {16'h0, sector_content[9'h017], sector_content[9'h016]};
     root_cluster      = 0;
     if(sectors_per_fat>0) begin                     // 若 0x16 处的 FAT16 扇区数 > 0 则判定为 FAT16
         filesystem_parsed = FAT16;
@@ -1101,7 +1114,7 @@ always @ (posedge clk or negedge rstn)
                                 cluster_sector_offset_t = 8'h0;
                                 // 检查簇链结束标志 (0x0FFFFFFF 或 0x0FFFFFF8) 或异常簇号
                                 if(target_cluster==32'h0FFF_FFFF || target_cluster==32'h0FFF_FFF8 || target_cluster==32'hFFFF_FFFF || target_cluster<2) begin
-                                    filesystem_state <= DONE;   // 根目录查寻完毕，未找到目标文件
+                                    filesystem_state <= DONE;   // 根目录搜寻完毕，未找到目标文件
                                 end else begin
                                     curr_cluster_t = target_cluster;
                                     read_sector_no <= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
@@ -1428,7 +1441,7 @@ always @ (posedge clk or negedge rstn)
 endmodule
 ```
 
-<pre class="module-diagram" aria-label="sd_file_list_reader IP 模块结构图">
+```text
 sd_file_list_reader IP 模块
 
                               +-------------------+
@@ -1466,5 +1479,5 @@ list_name [415:0] <-----------|     解析逻辑 ]    +-------------------------
                               |   | 簇链追踪  |   |
                               |   +-----------+   |
                               +-------------------+
-</pre>
+```
 

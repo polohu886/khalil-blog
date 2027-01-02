@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Khalil — Digital Systems &amp; Engineering Monograph</title>
+    <link>https://polohu.me/</link>
+    <description>Khalil 的个人工程典籍与硬件手记，记录数字逻辑设计、FPGA 实战、DSP 与底层体系结构推演。</description>
+    <language>zh-CN</language>
+    <lastBuildDate>Thu, 01 Oct 2026 00:00:00 +0000</lastBuildDate>
+    <atom:link href="https://polohu.me/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>基于 Zynq-7000 + ADA107 的在线动态任意 FIR 滤波器设计与实现</title>
+      <link>https://polohu.me/articles/fpga-zynq-fir-filter.html</link>
+      <guid isPermaLink="true">https://polohu.me/articles/fpga-zynq-fir-filter.html</guid>
+      <pubDate>Thu, 01 Oct 2026 00:00:00 +0000</pubDate>
+      <description>基于 Zynq-7000 + ADA107 的在线动态任意 FIR 滤波器设计与实现，涵盖 50 MSPS 实时采样、400 阶偶对称滤波与软硬件协同设计。</description>
+    </item>
+    <item>
+      <title>FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN）</title>
+      <link>https://polohu.me/articles/fpga-lcd-sd-card-image-display.html</link>
+      <guid isPermaLink="true">https://polohu.me/articles/fpga-lcd-sd-card-image-display.html</guid>
+      <pubDate>Fri, 04 Sep 2026 00:00:00 +0000</pubDate>
+      <description>基于高云 GOWIN FPGA 的 24-bit RGB 消隐区同步时序推导、SDIO 物理层状态机与 SD 卡图片显示实现记录。</description>
+    </item>
+  </channel>
+</rss>

@@ -2,7 +2,6 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <!-- 彻底解决闪烁 (FOUC)：在任何 CSS 解析与页面初次绘制前同步设定主题 -->
     <script>
       (function() {
         try {
@@ -12,27 +11,33 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="基于 GOWIN FPGA 的 LCD RGB 显示与 SD 卡图片读取实现记录。" />
-    <title>FPGA实现LCD显示SD卡内的图片 | Khalil 硬件工程手记</title>
+    <meta name="description" content="基于高云 GOWIN FPGA 的 24-bit RGB 消隐区同步时序推导、SDIO 物理层状态机与 SD 卡图片显示实现记录。" />
+    <meta name="author" content="Khalil" />
+    <meta name="theme-color" content="#fbf9f5" />
+    <title>FPGA 实现 LCD 显示 SD 卡内的图片 | Khalil 硬件工程手记</title>
+    <link rel="canonical" href="https://polohu.me/articles/fpga-lcd-sd-card-image-display.html" />
+    <link rel="alternate" type="application/rss+xml" title="Khalil — Digital Systems &amp; Engineering Monograph" href="../feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Khalil" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN） | Khalil" />
+    <meta property="og:description" content="基于高云 GOWIN FPGA 的 24-bit RGB 消隐区同步时序推导、SDIO 物理层状态机与 SD 卡图片显示实现记录。" />
+    <meta property="og:url" content="https://polohu.me/articles/fpga-lcd-sd-card-image-display.html" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN） | Khalil" />
+    <meta name="twitter:description" content="基于高云 GOWIN FPGA 的 24-bit RGB 消隐区同步时序推导、SDIO 物理层状态机与 SD 卡图片显示实现记录。" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
-    <meta name="theme-color" content="#fbf9f5" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN） | Khalil" />
-    <meta property="og:description" content="基于高云 GOWIN FPGA 的 24-bit RGB 消隐区同步时序推导与 SDIO 4-bit 状态机实现记录。" />
-    <meta property="og:url" content="https://polohu886.github.io/khalil-blog/articles/fpga-lcd-sd-card-image-display.html" />
-    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
-    <link rel="stylesheet" href="../styles.css?v=20261227" />
+    <link rel="stylesheet" href="../styles.css?v=20270102b" />
   </head>
   <body data-root="../">
-    <!-- 顶部全宽阅读进度条 -->
     <div class="reading-progress-track" aria-hidden="true">
       <div class="reading-progress-bar" id="reading-progress"></div>
     </div>
 
-    <!-- 顶部移动端导航条 -->
     <header class="docs-topbar">
       <div class="topbar-left">
         <button class="sidebar-toggle-btn" id="sidebar-toggle" aria-label="切换侧边栏">
@@ -53,28 +58,20 @@
       </div>
     </header>
 
-    <!-- 三栏文档知识库布局 -->
     <div class="docs-layout">
-      <!-- =================================================================
-           左栏：分类导航树 (Categories Sidebar)
-           ================================================================= -->
       <aside class="docs-sidebar" id="docs-sidebar">
-        <!-- 搜索框 -->
         <div class="sidebar-search">
           <span class="search-icon">🔍</span>
           <input type="text" id="sidebar-search-input" placeholder="搜索文档 (Ctrl K)" oninput="filterSidebarNav(this.value)" />
           <kbd>⌘K</kbd>
         </div>
 
-        <!-- 专栏分类标识 -->
         <div class="sidebar-section-badge">
           <span class="badge-dot"></span>
           <span>硬件知识库导航</span>
         </div>
 
-        <!-- 分类目录树 -->
         <nav class="sidebar-nav" id="sidebar-nav-tree">
-          <!-- 分类 0: 卷首 -->
           <div class="nav-group">
             <div class="nav-group-title">写在前面</div>
             <a href="../index.html" class="nav-item" data-nav="prologue">
@@ -83,22 +80,20 @@
             </a>
           </div>
 
-          <!-- 分类 1: 完整工程专著 -->
           <div class="nav-group">
             <div class="nav-group-title">完整工程专著</div>
-            <a href="fpga-zynq-fir-filter.html" class="nav-item" data-nav="zynq">
+            <a href="fpga-zynq-fir-filter.html" class="nav-item" data-nav="fpga-zynq-fir-filter">
               <span class="nav-icon">🔬</span>
               <span class="nav-label">Zynq-7000 动态 FIR 滤波器</span>
               <span class="nav-pill-badge">NEW</span>
             </a>
-            <a href="fpga-lcd-sd-card-image-display.html" class="nav-item active" data-nav="gowin">
+            <a href="fpga-lcd-sd-card-image-display.html" class="nav-item active" data-nav="fpga-lcd-sd-card-image-display">
               <span class="nav-icon">⚡</span>
               <span class="nav-label">GOWIN LCD 显示 SD 卡图片</span>
               <span class="nav-pill-badge badge-outline">全文</span>
             </a>
           </div>
 
-          <!-- 分类 2: 本页导览 -->
           <div class="nav-group">
             <div class="nav-group-title">本页导览</div>
             <a href="../index.html#cards-grid-title" class="nav-item" data-nav="cards">
@@ -112,7 +107,6 @@
           </div>
         </nav>
 
-        <!-- 底部模式切换与链接 -->
         <div class="sidebar-footer">
           <button class="footer-theme-toggle" onclick="toggleTheme()">
             <span class="theme-icon">🌙</span>
@@ -122,7 +116,6 @@
         </div>
       </aside>
 
-      <!-- 中栏：文章正文区 -->
       <main class="docs-main" id="main-content">
         <div class="article-action-bar">
           <div class="action-left">
@@ -140,7 +133,7 @@
             </button>
           </div>
           <div class="action-right">
-            <a class="doc-btn doc-btn-outline" href="https://github.com/polohu886" target="_blank">
+            <a class="doc-btn doc-btn-outline" href="https://github.com/polohu886/khalil-blog" target="_blank" rel="noopener noreferrer">
               <span>View Source ↗</span>
             </a>
           </div>
@@ -153,9 +146,9 @@
               <span class="meta-sep">/</span>
               <span class="meta-tag">COURSE PROJECT / FPGA</span>
               <span class="meta-sep">/</span>
-              <span class="meta-tag">8 MIN READ</span>
+              <span class="meta-tag">22 MIN READ</span>
             </div>
-            <h1 class="article-main-title">FPGA实现LCD显示SD卡内的图片</h1>
+            <h1 class="article-main-title">FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN）</h1>
             <p class="article-abstract">
               基于 GOWIN 平台，从 RGB 显示时序、消隐区参数计算到 SDIO 物理层状态机设计，记录图片显示链路的设计与软硬件实现细节。
             </p>
@@ -172,93 +165,90 @@
           </div>
 
           <div class="article-body-html" id="rendered-content">
-
-<p>要想实现FPGA驱动LCD显示SD卡的图片 我们首先需要了解LCD常见的接口协议：例如SPI IIC RGB等等 由于当前本项目使用的是RGB协议 那就讲解一下这个RGB协议</p>
-<p>RGB具有以下特性：</p>
-<ul>
-<li>24位RGB并行接口</li>
-<li>同步时序驱动</li>
-<li>支持高分辨率（1024×768以上）</li>
-<li>支持高刷新率（60Hz以上）</li>
-<li>实时显示，无缓存</li>
+<p>要想实现 FPGA 驱动 LCD 显示 SD 卡中的图片，我们首先需要了解 LCD 常见的接口协议，例如 SPI、IIC、RGB 等。由于当前本项目使用的是 RGB 协议，下面先讲解这一协议。</p>
+<p>RGB 接口具有以下特性：</p>
+<ul class="doc-list">
+<li>24 位 RGB 并行接口
+</li>
+<li>同步时序驱动
+</li>
+<li>支持高分辨率（1024×768 以上）
+</li>
+<li>支持高刷新率（60Hz 以上）
+</li>
+<li>实时显示，无缓存
+</li>
 </ul>
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-interface.png" alt="image-20260904010229616" style="zoom: 67%;" />
 
-<h2 id="rgb-timing">RGB 时序参数</h2>
-<p><img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-a.png" alt="image-20260904010433641" style="zoom:50%;" /><img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-b.png" alt="image-20260904010455980" style="zoom:50%;" /></p>
-<h3>典型 RGB 时序参数</h3>
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-example.png" alt="image-20260904010615041" style="zoom:67%;" />
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-interface.png" alt="RGB 并行接口示意" loading="lazy" />
+  <figcaption>RGB 并行接口示意</figcaption>
+</figure>
+<h2 id="sec-1" class="doc-h2">RGB 时序参数</h2>
 
-<p>在此有些人可能对行，场以及前沿后沿不是很了解
-简单来说 行就是第几行 场就是第几帧</p>
-<p>前沿（Front Porch）和后沿（Back Porch）属于**消隐区（Blanking Interval）*<em>的一部分，它们的主要作用是*<em>给硬件（显示驱动芯片、电子枪或数据传输接口）留出足够的反应与同步缓冲时间</em></em>，防止图像出现拉丝、错位或边缘缺失。</p>
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-a.png" alt="RGB 时序参数（一）" loading="lazy" />
+  <figcaption>RGB 时序参数（一）</figcaption>
+</figure>
+
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-b.png" alt="RGB 时序参数（二）" loading="lazy" />
+  <figcaption>RGB 时序参数（二）</figcaption>
+</figure>
+<h3 id="sec-1-1" class="doc-h3">典型的 RGB 时序参数</h3>
+
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-example.png" alt="典型 RGB 时序参数示例" loading="lazy" />
+  <figcaption>典型 RGB 时序参数示例</figcaption>
+</figure>
+<p>在此有些人可能对行、场以及前沿、后沿不是很了解。简单来说，行就是第几行，场就是第几帧。</p>
+<p>前沿（Front Porch）和后沿（Back Porch）属于<strong>消隐区（Blanking Interval）</strong>的一部分，它们的主要作用是<strong>给硬件（显示驱动芯片、电子枪或数据传输接口）留出足够的反应与同步缓冲时间</strong>，防止图像出现拉丝、错位或边缘缺失。</p>
 <p>这一概念最早源于阴极射线管（CRT）大头显示器时代，但在现在的 LCD/OLED 显示屏中依然被强制保留。</p>
-<h3>关键概念与作用分析</h3>
-<ul>
-<li><p><strong>前沿（Front Porch）</strong>：</p>
-<ul>
-<li><strong>含义</strong>：一帧（或一行）图像<strong>有效数据发送完毕后</strong>，到下一个<strong>同步信号（Sync）触发之前</strong>的这段等待时间。</li>
-<li><strong>作用</strong>：确保上一行的像素数据已经完全传输完毕并被屏端锁定，避免数据传输卡在半路时突发同步脉冲导致图像边缘花屏。</li>
+<h3 id="sec-1-2" class="doc-h3">关键概念与作用分析</h3>
+<ul class="doc-list">
+<li><strong>前沿（Front Porch）</strong>：
+<ul class="doc-list">
+<li><strong>含义</strong>：一帧（或一行）图像<strong>有效数据发送完毕后</strong>，到下一个<strong>同步信号（Sync）触发之前</strong>的这段等待时间。
+</li>
+<li><strong>作用</strong>：确保上一行的像素数据已经完全传输完毕并被屏端锁定，避免数据传输卡在半路时突发同步脉冲导致图像边缘花屏。
+</li>
 </ul>
 </li>
-<li><p><strong>后沿（Back Porch）</strong>：</p>
-<ul>
-<li><strong>含义</strong>：<strong>同步信号结束之后</strong>，到下一个<strong>有效数据开始发送之前</strong>的这段等待时间。</li>
-<li><strong>作用</strong>：给屏幕驱动芯片内部的时钟恢复电路（PLL）、偏置电压稳定电路以及行/列地址解码器留出充足的建立时间。只有等信号彻底稳定后，再拉高 <code>DE</code> 开始发数据，才能保证左侧/上侧的第一个像素点位置精准无偏。</li>
+<li><strong>后沿（Back Porch）</strong>：
+<ul class="doc-list">
+<li><strong>含义</strong>：<strong>同步信号结束之后</strong>，到下一个<strong>有效数据开始发送之前</strong>的这段等待时间。
+</li>
+<li><strong>作用</strong>：给屏幕驱动芯片内部的时钟恢复电路（PLL）、偏置电压稳定电路以及行/列地址解码器留出充足的建立时间。只有等信号彻底稳定后，再拉高 <code>DE</code> 开始发数据，才能保证左侧/上侧的第一个像素点位置精准无偏。
+</li>
 </ul>
-<h3>消隐区的四个组成部分（以行扫描为例）</h3>
+</li>
+</ul>
+<h3 id="sec-1-3" class="doc-h3">消隐区的四个组成部分（以行扫描为例）</h3>
 <p>一行完整的 RGB 扫描时间（<code>H_TOTAL</code>）在时序上分为 4 个阶段：</p>
+<div class="table-wrapper"><table class="doc-table"><thead><tr><th><strong>阶段名称</strong></th><th><strong>Verilog 代码中的条件判断</strong></th><th><strong>信号状态</strong></th><th><strong>硬件在做什么</strong></th></tr></thead><tbody><tr><td><strong>行同步区 (Sync)</strong></td><td><code>h_cnt &lt; H_SYNC_WIDTH</code></td><td><code>HSYNC = 0</code></td><td>发出复位/换行命令</td></tr><tr><td><strong>行后沿 (Back Porch)</strong></td><td><code>H_SYNC_WIDTH &lt;= h_cnt &lt; (Sync + Back)</code></td><td><code>HSYNC = 1, DE = 0</code></td><td>驱动芯片准备，稳定电压与时钟</td></tr><tr><td><strong>有效显示区 (Active)</strong></td><td><code>(Sync + Back) &lt;= h_cnt &lt; (Sync + Back + Active)</code></td><td><strong><code>DE = 1</code></strong></td><td><strong>屏幕点亮，逐个像素刷出颜色</strong></td></tr><tr><td><strong>行前沿 (Front Porch)</strong></td><td><code>(Sync + Back + Active) &lt;= h_cnt &lt; H_TOTAL</code></td><td><code>DE = 0</code></td><td>数据发完了，收尾缓冲，准备下一次 Sync</td></tr></tbody></table></div>
+<h3 id="sec-1-4" class="doc-h3">如果没有或配错了前沿/后沿会怎样？</h3>
+<ul class="doc-list">
+<li><strong>参数过小（缓冲不够）</strong>：屏幕边缘的数据来不及稳定就被采样，导致图像<strong>左边或右边缺失一两列像素</strong>，或者图像边缘出现撕裂、水波纹。
 </li>
-</ul>
-<table>
-<thead>
-<tr>
-<th><strong>阶段名称</strong></th>
-<th><strong>Verilog 代码中的条件判断</strong></th>
-<th><strong>信号状态</strong></th>
-<th><strong>硬件在做什么</strong></th>
-</tr>
-</thead>
-<tbody><tr>
-<td><strong>行同步区 (Sync)</strong></td>
-<td><code>h_cnt &lt; H_SYNC_WIDTH</code></td>
-<td><code>HSYNC = 0</code></td>
-<td>发出复位/换行命令</td>
-</tr>
-<tr>
-<td><strong>行后沿 (Back Porch)</strong></td>
-<td><code>H_SYNC_WIDTH &lt;= h_cnt &lt; (Sync + Back)</code></td>
-<td><code>HSYNC = 1, DE = 0</code></td>
-<td>驱动芯片准备准备，稳定电压与时钟</td>
-</tr>
-<tr>
-<td><strong>有效显示区 (Active)</strong></td>
-<td><code>(Sync + Back) &lt;= h_cnt &lt; (Sync + Back + Active)</code></td>
-<td><strong><code>DE = 1</code></strong></td>
-<td><strong>屏幕点亮，逐个像素刷出颜色</strong></td>
-</tr>
-<tr>
-<td><strong>行前沿 (Front Porch)</strong></td>
-<td><code>(Sync + Back + Active) &lt;= h_cnt &lt; H_TOTAL</code></td>
-<td><code>DE = 0</code></td>
-<td>数据发完了，收尾缓冲，准备下一次 Sync</td>
-</tr>
-</tbody></table>
-<h3>如果没有或配错了前沿/后沿会怎样？</h3>
-<ul>
-<li><strong>参数过小（缓冲不够）</strong>：屏幕边缘的数据来不及稳定就被采样，导致图像<strong>左边或右边缺失一两列像素</strong>，或者图像边缘出现撕裂、水波纹。</li>
-<li><strong>参数过大（浪费时序）</strong>：在总像素时钟（<code>pclk</code>）不变的情况下，无意义地占用了有效刷新时间，可能导致屏幕实际帧率（FPS）下降。</li>
+<li><strong>参数过大（浪费时序）</strong>：在总像素时钟（<code>pclk</code>）不变的情况下，无意义地占用了有效刷新时间，可能导致屏幕实际帧率（FPS）下降。
+</li>
 </ul>
 <p><strong>FPGA RGB时序生成示例：</strong></p>
-<div class="code-container"><div class="code-header"><span class="code-lang">VERILOG / HARDWARE</span><button class="copy-btn" type="button" onclick="copyCode(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button></div><pre><code>// RGB时序生成器：基于像素时钟 (pclk) 产生标准 RGB 屏幕所需的行/场同步信号及数据使能信号
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">VERILOG</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-verilog">// RGB时序生成器：基于像素时钟 (pclk) 产生标准 RGB 屏幕所需的行/场同步信号及数据使能信号
 always @(posedge pclk) begin
     if (!rst_n) begin
         // 异步/同步复位：清零计数器，初始化控制信号为低电平
-        h_cnt &lt;= 16&#39;h0;
-        v_cnt &lt;= 16&#39;h0;
-        hsync &lt;= 1&#39;b0;
-        vsync &lt;= 1&#39;b0;
-        de    &lt;= 1&#39;b0;
+        h_cnt &lt;= 16&#x27;h0;
+        v_cnt &lt;= 16&#x27;h0;
+        hsync &lt;= 1&#x27;b0;
+        vsync &lt;= 1&#x27;b0;
+        de    &lt;= 1&#x27;b0;
     end else begin
         // =========================================================================
         // 1. 行/场像素计数器逻辑 (Horizontal &amp; Vertical Counters)
@@ -266,16 +256,16 @@ always @(posedge pclk) begin
         
         // 行计数器：每个 pclk 时钟周期自增 1，扫描当前行的像素点
         if (h_cnt == H_TOTAL - 1) begin
-            h_cnt &lt;= 16&#39;h0; // 当前行扫描完毕（到达包含消隐区在内的总宽度），行计数器归零
+            h_cnt &lt;= 16&#x27;h0; // 当前行扫描完毕（到达包含消隐区在内的总宽度），行计数器归零
             
             // 场计数器：只有在一行完全扫描结束时，场计数器才自增 1（切换到下一行）
             if (v_cnt == V_TOTAL - 1) begin
-                v_cnt &lt;= 16&#39;h0; // 一帧图像的所有行扫描完毕，场计数器归零，准备开始新一帧
+                v_cnt &lt;= 16&#x27;h0; // 一帧图像的所有行扫描完毕，场计数器归零，准备开始新一帧
             end else begin
-                v_cnt &lt;= v_cnt + 1&#39;b1; // 逐行累加
+                v_cnt &lt;= v_cnt + 1&#x27;b1; // 逐行累加
             end
         end else begin
-            h_cnt &lt;= h_cnt + 1&#39;b1; // 行内像素点逐个累加
+            h_cnt &lt;= h_cnt + 1&#x27;b1; // 行内像素点逐个累加
         end
         
         // =========================================================================
@@ -283,9 +273,9 @@ always @(posedge pclk) begin
         // =========================================================================
         // 默认为低电平有效（取决于屏参数）：在行扫描的前 H_SYNC_WIDTH 个周期内拉低
         if (h_cnt &lt; H_SYNC_WIDTH) begin
-            hsync &lt;= 1&#39;b0; // 行同步脉冲激活，通知屏端触发换行
+            hsync &lt;= 1&#x27;b0; // 行同步脉冲激活，通知屏端触发换行
         end else begin
-            hsync &lt;= 1&#39;b1; // 释放行同步信号
+            hsync &lt;= 1&#x27;b1; // 释放行同步信号
         end
         
         // =========================================================================
@@ -293,9 +283,9 @@ always @(posedge pclk) begin
         // =========================================================================
         // 默认为低电平有效：在一帧扫描的前 V_SYNC_WIDTH 行内拉低
         if (v_cnt &lt; V_SYNC_WIDTH) begin
-            vsync &lt;= 1&#39;b0; // 场同步脉冲激活，通知屏端触发换帧（回到左上角）
+            vsync &lt;= 1&#x27;b0; // 场同步脉冲激活，通知屏端触发换帧（回到左上角）
         end else begin
-            vsync &lt;= 1&#39;b1; // 释放场同步信号
+            vsync &lt;= 1&#x27;b1; // 释放场同步信号
         end
         
         // =========================================================================
@@ -307,117 +297,160 @@ always @(posedge pclk) begin
             (h_cnt &lt;  H_SYNC_WIDTH + H_BACK_PORCH + H_ACTIVE) &amp;&amp;            // 行逻辑：处于行有效数据区
             (v_cnt &gt;= V_SYNC_WIDTH + V_BACK_PORCH) &amp;&amp;                        // 场逻辑：避开场同步和场后沿
             (v_cnt &lt;  V_SYNC_WIDTH + V_BACK_PORCH + V_ACTIVE)) begin         // 场逻辑：处于场有效数据区
-            de &lt;= 1&#39;b1; // 数据有效，此时数据总线上传输的 RGB 颜色会被屏幕渲染
+            de &lt;= 1&#x27;b1; // 数据有效，此时数据总线上传输的 RGB 颜色会被屏幕渲染
         end else begin
-            de &lt;= 1&#39;b0; // 消隐期（前沿/后沿/同步区），屏蔽颜色数据
+            de &lt;= 1&#x27;b0; // 消隐期（前沿/后沿/同步区），屏蔽颜色数据
         end
     end
-end
-</code></pre></div>
-<h2>时序参数计算</h2>
-<p>1.像素时钟频率计算：</p>
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-formula.png" alt="image-20260904012755918" style="zoom: 67%;" />
+end</code></pre>
+</div>
+<h2 id="sec-2" class="doc-h2">时序参数计算</h2>
+<h3 id="sec-2-1" class="doc-h3">1. 像素时钟频率计算</h3>
 
-<p>2.示例：</p>
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-example.png" alt="image-20260904012848430" style="zoom: 67%;" />
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-formula.png" alt="像素时钟频率计算公式" loading="lazy" />
+  <figcaption>像素时钟频率计算公式</figcaption>
+</figure>
+<h3 id="sec-2-2" class="doc-h3">2. 示例</h3>
 
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-example.png" alt="像素时钟频率计算示例" loading="lazy" />
+  <figcaption>像素时钟频率计算示例</figcaption>
+</figure>
 <p>这里算出的 <strong>27.7MHz</strong> 和实际工业标准的 <strong>33.26MHz（通常习惯称 33.3MHz）</strong> 差了不少，主要是因为“选取的消隐区参数不同”<strong>以及</strong>“遵循的标准规范（如 VESA CVT 标准）不同”。</p>
 <p>具体原因可以从以下三点来理解：</p>
-<h3>1. 示例中取的消隐参数太“紧凑”（消隐时间偏小）</h3>
+<h3 id="sec-2-3" class="doc-h3">1. 示例中取的消隐参数太“紧凑”（消隐时间偏小）</h3>
 <p>图中的计算使用的是某一特定液晶屏的<strong>极限/最小消隐参数</strong>：</p>
-<ul>
-<li><code>H_TOTAL = 800 + 23 + 46 + 16 = 885</code></li>
-<li><code>V_TOTAL = 480 + 10 + 23 + 10 = 523</code></li>
+<ul class="doc-list">
+<li><code>H_TOTAL = 800 + 23 + 46 + 16 = 885</code>
+</li>
+<li><code>V_TOTAL = 480 + 10 + 23 + 10 = 523</code>
+</li>
 </ul>
-<p>但业内最通用的 <strong>VESA 工业标准时序（VESA CVT/DMT 标准）</strong> 给 800×480@60Hz 留出的消隐余量更大（通常 <code>H_TOTAL</code> 在 <strong>1056</strong> 左右，<code>V_TOTAL</code> 在 <strong>525</strong> 左右）：
-$$PCLK_{\text{标准}} = 1056 \times 525 \times 60 \text{ Hz} \approx 33,264,000 \text{ Hz} \approx \mathbf{33.26\text{ MHz}}$$
-消隐区留得更大，是为了适应市面上绝大多数不同品牌、不同质量的显示芯片和传输线缆，保证兼容性。</p>
-<h3>2. 硬件晶振分频与 PLL 的现实限制</h3>
+<p>但业内最通用的 <strong>VESA 工业标准时序（VESA CVT/DMT 标准）</strong> 给 800×480@60Hz 留出的消隐余量更大（通常 <code>H_TOTAL</code> 在 <strong>1056</strong> 左右，<code>V_TOTAL</code> 在 <strong>525</strong> 左右）：</p>
+<p class="doc-math">$$PCLK_{\text{标准}} = 1056 \times 525 \times 60 \text{ Hz} \approx 33,264,000 \text{ Hz} \approx \mathbf{33.26\text{ MHz}}$$</p>
+<p>消隐区留得更大，是为了适应市面上绝大多数不同品牌、不同质量的显示芯片和传输线缆，保证兼容性。</p>
+<h3 id="sec-2-4" class="doc-h3">2. 硬件晶振分频与 PLL 的现实限制</h3>
 <p>在实际硬件（如 STM32 LTDC、FPGA 或显卡）中，像素时钟是通过系统的 PLL（锁相环）分频出来的。</p>
-<ul>
-<li>如果为了刚好凑出 27.7MHz，PLL 的分频系数可能极其繁琐，甚至产生很大的时钟抖动（Jitter）。</li>
-<li><strong>33.3MHz</strong>（即 100MHz 三分频，或 300MHz 9分频）在数字电路中<strong>极易由标准晶振精准分频得到</strong>，因此工程上行业统一选用了 33.26MHz ~ 33.3MHz 这个更容易生成的频率。</li>
-</ul>
-<h3>3. 实际工程中怎么选？</h3>
-<ul>
-<li><p><strong>以屏幕手册（Datasheet）为准</strong>：这只是计算示例。每块 RGB 屏的 Specification 里都会明确给出一个 <strong>Typ（典型值）</strong> 的 PCLK 频率。</p>
+<ul class="doc-list">
+<li>如果为了刚好凑出 27.7MHz，PLL 的分频系数可能极其繁琐，甚至产生很大的时钟抖动（Jitter）。
 </li>
-<li><p><strong>时序与频率绑定</strong>：</p>
-<ul>
-<li><p>如果你把代码里的消隐参数配成了 <code>885 × 523</code>，你就<strong>必须</strong>把 PCLK 设为 <strong>27.7MHz</strong>。</p>
-</li>
-<li><p>如果你直接给屏幕喂了 <strong>33.26MHz</strong> 的时钟，但参数依然用 <code>885 × 523</code>，屏幕的实际刷新率就会飙升到：</p>
+<li><strong>33.3MHz</strong>（即 100MHz 三分频，或 300MHz 9分频）在数字电路中<strong>极易由标准晶振精准分频得到</strong>，因此工程上行业统一选用了 33.26MHz ~ 33.3MHz 这个更容易生成的频率。
 </li>
 </ul>
+<h3 id="sec-2-5" class="doc-h3">3. 实际工程中怎么选？</h3>
+<ul class="doc-list">
+<li><strong>以屏幕手册（Datasheet）为准</strong>：这只是计算示例。每块 RGB 屏的 Specification 里都会明确给出一个 <strong>Typ（典型值）</strong> 的 PCLK 频率。
+</li>
+<li><strong>时序与频率绑定</strong>：
+<ul class="doc-list">
+<li>如果你把代码里的消隐参数配成了 <code>885 × 523</code>，你就<strong>必须</strong>把 PCLK 设为 <strong>27.7MHz</strong>。
+</li>
+<li>如果你直接给屏幕喂了 <strong>33.26MHz</strong> 的时钟，但参数依然用 <code>885 × 523</code>，屏幕的实际刷新率就会飙升到：
 </li>
 </ul>
-<p>$$\text{FPS} = \frac{33,260,000}{885 \times 523} \approx \mathbf{71.8\text{ Hz}}$$
-    这超出了 60Hz 的设计初衷，部分屏幕可能会因此出现花屏或无法显示。</p>
-<p>3.刷新率计算：</p>
-<img src="../assets/posts/fpga-lcd-sd-card-image-display/refresh-rate-formula.png" alt="image-20260904013033252" style="zoom:67%;" />
+</li>
+</ul>
+<p class="doc-math">$$\text{FPS} = \frac{33,260,000}{885 \times 523} \approx \mathbf{71.8\text{ Hz}}$$</p>
+<p>这超出了 60Hz 的设计初衷，部分屏幕可能会因此出现花屏或无法显示。</p>
+<h3 id="sec-2-6" class="doc-h3">3. 刷新率计算</h3>
 
+<figure class="doc-figure">
+  <img src="../assets/posts/fpga-lcd-sd-card-image-display/refresh-rate-formula.png" alt="刷新率计算公式" loading="lazy" />
+  <figcaption>刷新率计算公式</figcaption>
+</figure>
 <p>在电路设计和 FPGA/MCU 驱动开发中，<strong>计算刷新率的核心作用是验证时序配置是否合规，防止硬件烧屏、花屏或无法显示</strong>。</p>
 <p>在实际写代码或画电路板时，这个公式主要用来解决以下工程问题：</p>
-<h3>1. 检查是否超过屏幕的硬件极限</h3>
+<h3 id="sec-2-7" class="doc-h3">1. 检查是否超过屏幕的硬件极限</h3>
 <p>每款液晶屏（TFT-LCD）的数据手册（Datasheet）中都会明确标注刷新率范围（通常为 <strong>50Hz ~ 70Hz</strong>，典型值 <strong>60Hz</strong>）。</p>
-<ul>
-<li><strong>算出来太高（如 &gt; 75Hz）</strong>：屏端驱动 IC 来不及响应，会导致<strong>画质抖动、水波纹、偏色，甚至触发硬件保护直接黑屏</strong>。</li>
-<li><strong>算出来太低（如 &lt; 45Hz）</strong>：画面会出现肉眼可见的闪烁（Flicker），长期观察极易导致视觉疲劳。</li>
-</ul>
-<h3>2. 反向指导 PCLK 锁存时钟或消隐参数的调整</h3>
-<p>这个公式其实是一个平衡三者关系的杠杆：
-$$\text{刷新率} = \frac{\text{PCLK}}{H_TOTAL \times V_TOTAL}$$
-在实际开发中，你往往需要根据计算结果进行“反向凑数”：</p>
-<ul>
-<li><p><strong>情况 A（PCLK 固定）</strong>：比如你的 FPGA/MCU 硬件锁相环（PLL）只能精准分频出 <code>33.26MHz</code>。如果直接套用紧凑参数算出来是 <strong>71.8Hz</strong>（如你的截图所示，已超标），你就必须<strong>主动加大行/场消隐区（H_TOTAL / V_TOTAL）</strong>，把帧率拉回到安全的 <strong>60Hz</strong>。</p>
+<ul class="doc-list">
+<li><strong>算出来太高（如 &gt; 75Hz）</strong>：屏端驱动 IC 来不及响应，会导致<strong>画质抖动、水波纹、偏色，甚至触发硬件保护直接黑屏</strong>。
 </li>
-<li><p><strong>情况 B（消隐参数固定）</strong>：如果你限定了消隐参数为 <code>885 × 523</code>，为了达到标准的 <strong>60Hz</strong> 刷新率，你就需要重新计算并降低 PCLK：
-$$\text{PCLK} = 885 \times 523 \times 60 \approx \mathbf{27.7\text{MHz}}$$</p>
+<li><strong>算出来太低（如 &lt; 45Hz）</strong>：画面会出现肉眼可见的闪烁（Flicker），长期观察极易导致视觉疲劳。
 </li>
 </ul>
-<h3>3. 为动画渲染与帧率同步（V-Sync）提供时间基准</h3>
-<p>知道精确的刷新率，才能算出一帧图像的<strong>物理耗时</strong>：
-$$\text{一帧耗时} = \frac{1}{\text{刷新率}} = \frac{1}{71.8\text{Hz}} \approx \mathbf{13.92\text{ms}}$$
-在编写图形库（如 LVGL）或渲染动画时，开发人员需要知道每隔多少毫秒（如 $13.92\text{ms}$）才会触发一次 <code>VSYNC</code> 中断，以此来精准控制帧缓冲（Frame Buffer）的切换时机，避免画面产生撕裂（Tearing）。</p>
-<h2 id="sd-protocol">SD / SDIO 协议</h2>
-<h3>SD 卡的分类与特点</h3>
-<p>SD卡（Secure Digital Card）是一种基于半导体快闪记忆器的新一代记忆设备。它广泛应用于便携式设备中，如数码相机、智能手机、平板电脑和嵌入式系统等。SD卡的主要特点包括高速数据传输、小尺寸设计、良好的兼容性及优越的数据安全性。</p>
-<p>SD卡的分类主要按照其容量大小和速度等级，包括SDSC（标准容量）、SDHC（高容量）和SDXC（扩展容量）等类型。每种类型的SD卡都有其独特的优势，例如SDXC类型支持高达2TB的存储容量和更高的传输速度。</p>
-<h3>SD 卡的电气特性与接口</h3>
-<p>SD卡的电气特性包括供电电压、总线类型和数据传输速率。SD卡标准支持3.3V和1.8V的供电电压。总线类型根据SD卡版本的不同而有所差异，主要有SD模式、SPI模式和SDIO模式。在FPGA中，通常使用SPI模式进行读写操作，因为它的协议相对简单，对FPGA资源要求较低。</p>
-<p>SD卡的接口是用于与外部设备通信的物理连接点。典型的SD卡接口包括数据线、命令线和电源线。数据线负责传输用户数据，命令线用于发送命令和接收响应，电源线提供必需的电能。</p>
-<h3>SD 卡在 FPGA 中的读写流程</h3>
-<h4>读写操作的初始化过程</h4>
-<p>初始化是SD卡读写操作的第一步，需要确保FPGA与SD卡正确地建立了通信连接。初始化过程主要包括上电、时钟频率设定、通信模式选择、复位以及识别SD卡。</p>
-<p>通常，初始化过程遵循SD卡协议的步骤：</p>
-<p>上电复位SD卡，确保卡片处于待命状态。
-根据SD卡支持的时钟频率设置FPGA的时钟输出。
-选择适当的通信模式（例如SPI模式）并发送复位命令。
-发送初始化命令序列，等待SD卡响应以确认其工作状态。
-进行卡识别过程，获取SD卡的容量、速度等级等参数信息。
-SD卡的读取接口一般为SPI和SDIO接口 SPI较为常见 现在来介绍一下这个SDIO接口</p>
-<h3>SDIO 接口的特点与优势</h3>
-<p>SDIO（Secure Digital Input/Output）接口是一种多功能接口，可同时支持数据通信和I/O操作。与传统的SPI接口相比，SDIO提供了更高的带宽和更丰富的功能。SDIO接口支持以下特点：</p>
-<p>高速数据传输：支持高达50MHz的时钟频率，比SPI更高。
-多功能支持：除了数据传输外，还支持如蓝牙、Wi-Fi等无线模块。
-即插即用：设备连接和断开时无需重启系统。
-节省I/O引脚：单个SDIO设备最多可使用6个从属接口，且每个接口可以共享数据和命令线。</p>
-<p>在FPGA中应用SDIO接口，需要根据SDIO协议的技术规范来设计相应的硬件逻辑。SDIO通信的实现涉及到更为复杂的协议处理和设备管理。以下为一些关键点：</p>
-<ul>
-<li>配置SDIO设备的速率和协议参数。</li>
-<li>处理设备插入和移除事件。</li>
-<li>实现数据和命令的多路复用传输。</li>
+<h3 id="sec-2-8" class="doc-h3">2. 反向指导 PCLK 锁存时钟或消隐参数的调整</h3>
+<p>这个公式其实是一个平衡三者关系的杠杆：</p>
+<p class="doc-math">$$\text{刷新率} = \frac{\text{PCLK}}{H\_TOTAL \times V\_TOTAL}$$</p>
+<p>在实际开发中，你往往需要根据计算结果进行“反向凑数”：</p>
+<ul class="doc-list">
+<li><strong>情况 A（PCLK 固定）</strong>：比如你的 FPGA/MCU 硬件锁相环（PLL）只能精准分频出 <code>33.26MHz</code>。如果直接套用紧凑参数算出来是 <strong>71.8Hz</strong>（如你的截图所示，已超标），你就必须<strong>主动加大行/场消隐区（H_TOTAL / V_TOTAL）</strong>，把帧率拉回到安全的 <strong>60Hz</strong>。
+</li>
+<li><strong>情况 B（消隐参数固定）</strong>：如果你限定了消隐参数为 <code>885 × 523</code>，为了达到标准的 <strong>60Hz</strong> 刷新率，你就需要重新计算并降低 PCLK：
+</li>
 </ul>
-<h2 id="verilog-modules">工程核心模块</h2>
-<h3>sdcmd_ctrl：SD 命令总线控制</h3>
-<ul>
-<li>产生 <code>sdclk</code>；</li>
-<li>驱动/释放双向 <code>sdcmd</code>；</li>
-<li>发送 48-bit SD 命令；</li>
-<li>接收命令响应；</li>
-<li>处理 CRC、超时和 <code>busy/done</code></li>
+<p class="doc-math">$$\text{PCLK} = 885 \times 523 \times 60 \approx \mathbf{27.7\text{MHz}}$$</p>
+<h3 id="sec-2-9" class="doc-h3">3. 为动画渲染与帧率同步（V-Sync）提供时间基准</h3>
+<p>知道精确的刷新率，才能算出一帧图像的<strong>物理耗时</strong>：</p>
+<p class="doc-math">$$\text{一帧耗时} = \frac{1}{\text{刷新率}} = \frac{1}{71.8\text{Hz}} \approx \mathbf{13.92\text{ms}}$$</p>
+<p>在编写图形库（如 LVGL）或渲染动画时，开发人员需要知道每隔多少毫秒（如 $13.92\text{ms}$）才会触发一次 <code>VSYNC</code> 中断，以此来精准控制帧缓冲（Frame Buffer）的切换时机，避免画面产生撕裂（Tearing）。</p>
+<h2 id="sec-3" class="doc-h2">SD 卡与 SDIO 协议</h2>
+<h3 id="sec-3-1" class="doc-h3">SD 卡的分类与特点</h3>
+<p>SD 卡（Secure Digital Card）是一种基于半导体快闪记忆器的新一代记忆设备。它广泛应用于便携式设备中，如数码相机、智能手机、平板电脑和嵌入式系统等。SD 卡的主要特点包括高速数据传输、小尺寸设计、良好的兼容性及优越的数据安全性。</p>
+<p>SD 卡的分类主要按照其容量大小和速度等级，包括 SDSC（标准容量）、SDHC（高容量）和 SDXC（扩展容量）等类型。每种类型的 SD 卡都有其独特的优势，例如 SDXC 类型支持高达 2TB 的存储容量和更高的传输速度。</p>
+<h3 id="sec-3-2" class="doc-h3">SD 卡的电气特性与接口</h3>
+<p>SD 卡的电气特性包括供电电压、总线类型和数据传输速率。SD 卡标准支持 3.3V 和 1.8V 的供电电压。总线类型根据 SD 卡版本的不同而有所差异，主要有 SD 模式、SPI 模式和 SDIO 模式。在 FPGA 中，通常使用 SPI 模式进行读写操作，因为它的协议相对简单，对 FPGA 资源要求较低。</p>
+<p>SD 卡的接口是用于与外部设备通信的物理连接点。典型的 SD 卡接口包括数据线、命令线和电源线。数据线负责传输用户数据，命令线用于发送命令和接收响应，电源线提供必需的电能。</p>
+<h3 id="sec-3-3" class="doc-h3">SD 卡在 FPGA 中的读写流程</h3>
+<h4 id="读写操作的初始化过程" class="doc-h4">读写操作的初始化过程</h4>
+<p>初始化是 SD 卡读写操作的第一步，需要确保 FPGA 与 SD 卡正确地建立了通信连接。初始化过程主要包括上电、时钟频率设定、通信模式选择、复位以及识别 SD 卡。</p>
+<p>通常，初始化过程遵循 SD 卡协议的步骤：</p>
+<ol class="doc-list">
+<li>上电复位 SD 卡，确保卡片处于待命状态。
+</li>
+<li>根据 SD 卡支持的时钟频率设置 FPGA 的时钟输出。
+</li>
+<li>选择适当的通信模式（例如 SPI 模式）并发送复位命令。
+</li>
+<li>发送初始化命令序列，等待 SD 卡响应以确认其工作状态。
+</li>
+<li>进行卡识别过程，获取 SD 卡的容量、速度等级等参数信息。
+</li>
+</ol>
+<p>SD 卡的读取接口一般为 SPI 和 SDIO 接口，其中 SPI 较为常见。下面介绍本工程使用的 SDIO 接口。</p>
+<h3 id="sec-3-4" class="doc-h3">SDIO 接口的特点与优势</h3>
+<p>SDIO（Secure Digital Input/Output）接口是一种多功能接口，可同时支持数据通信和 I/O 操作。与传统的 SPI 接口相比，SDIO 提供了更高的带宽和更丰富的功能。SDIO 接口支持以下特点：</p>
+<ul class="doc-list">
+<li>高速数据传输：支持高达 50MHz 的时钟频率，比 SPI 更高。
+</li>
+<li>多功能支持：除了数据传输外，还支持如蓝牙、Wi-Fi 等无线模块。
+</li>
+<li>即插即用：设备连接和断开时无需重启系统。
+</li>
+<li>节省 I/O 引脚：单个 SDIO 设备最多可使用 6 个从属接口，且每个接口可以共享数据和命令线。
+</li>
 </ul>
-<div class="code-container"><div class="code-header"><span class="code-lang">VERILOG / HARDWARE</span><button class="copy-btn" type="button" onclick="copyCode(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button></div><pre><code>//--------------------------------------------------------------------------------------------------------
+<p>在 FPGA 中应用 SDIO 接口，需要根据 SDIO 协议的技术规范来设计相应的硬件逻辑。SDIO 通信的实现涉及到更为复杂的协议处理和设备管理。以下为一些关键点：</p>
+<ul class="doc-list">
+<li>配置 SDIO 设备的速率和协议参数。
+</li>
+<li>处理设备插入和移除事件。
+</li>
+<li>实现数据和命令的多路复用传输。
+</li>
+</ul>
+<p>SDIO 接口实现较为复杂，下面引入本工程的代码，以便讲解和分析。</p>
+<h2 id="sec-4" class="doc-h2">核心 Verilog 状态机模块</h2>
+<h3 id="sec-4-1" class="doc-h3">1. <code>sdcmd_ctrl</code>：最底层 SD 总线控制</h3>
+<ul class="doc-list">
+<li>产生 <code>sdclk</code>；
+</li>
+<li>驱动/释放双向 <code>sdcmd</code>；
+</li>
+<li>发送 48-bit SD 命令；
+</li>
+<li>接收命令响应；
+</li>
+<li>处理 CRC、超时和 <code>busy/done</code>。
+</li>
+</ul>
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">VERILOG</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-verilog">//--------------------------------------------------------------------------------------------------------
 // 模块名称 : sdcmd_ctrl
 // 模块类型 : 可综合逻辑, 属于 SD卡读写 IP 的子模块
 // 语言标准 : Verilog 2001 (IEEE1364-2001)
@@ -439,7 +472,7 @@ module sdcmd_ctrl (
     // 用户控制输入信号 (控制端发起命令请求)
     input  wire        start,       // 命令发送启动脉冲 (高电平有效)
     input  wire [15:0] precnt,      // 发送命令前的预等待/延迟时钟周期数
-    input  wire [ 5:0] cmd,         // 待发送的 SD 命令索引 (例如 6&#39;d17 表示 CMD17)
+    input  wire [ 5:0] cmd,         // 待发送的 SD 命令索引 (例如 6&#x27;d17 表示 CMD17)
     input  wire [31:0] arg,         // 待发送命令的 32 位参数 (例如扇区 LBA 地址)
 
     // 用户状态输出信号
@@ -451,19 +484,19 @@ module sdcmd_ctrl (
 );
 
 // 仿真初始状态设置 (仅仿真有效，综合时由 rstn 决定初始值)
-initial {busy, done, timeout, syntaxe} = 4&#39;b0000;
-initial sdclk = 1&#39;b0;
+initial {busy, done, timeout, syntaxe} = 4&#x27;b0000;
+initial sdclk = 1&#x27;b0;
 
 // 常量定义：SD 卡响应超时计数值 (最大等待 250 个 SDCLK 周期)
-localparam [7:0] TIMEOUT = 8&#39;d250;
+localparam [7:0] TIMEOUT = 8&#x27;d250;
 
 // 三态总线控制信号
-reg sdcmdoe  = 1 me&#39;b0;               // 三态门使能: 1-驱动输出, 0-高阻输入
-reg sdcmdout = 1&#39;b1;               // 输出到 sdcmd 上的串行数据 (默认保持高电平空闲)
+reg sdcmdoe  = 1&#x27;b0;               // 三态门使能: 1-驱动输出, 0-高阻输入
+reg sdcmdout = 1&#x27;b1;               // 输出到 sdcmd 上的串行数据 (默认保持高电平空闲)
 
 // sdcmd 双向三态总线驱动控制逻辑
-assign sdcmd = sdcmdoe ? sdcmdout : 1&#39;bz; // 使能拉高时输出，否则切为高阻态
-wire sdcmdin = sdcmdoe ? 1&#39;b1 : sdcmd;   // 处于输出状态时内部读回 1，高阻输入状态时读取物理总线电平
+assign sdcmd = sdcmdoe ? sdcmdout : 1&#x27;bz; // 使能拉高时输出，否则切为高阻态
+wire sdcmdin = sdcmdoe ? 1&#x27;b1 : sdcmd;   // 处于输出状态时内部读回 1，高阻输入状态时读取物理总线电平
 
 //--------------------------------------------------------------------------------------------------------
 // 函数 : CalcCrc7
@@ -474,176 +507,186 @@ function [6:0] CalcCrc7;
     input [6:0] crc;
     input       inbit;
     begin
-        CalcCrc7 = {crc[5:0], crc[6]^inbit} ^ {3&#39;b0, crc[6]^inbit, 3&#39;b0};
+        CalcCrc7 = {crc[5:0], crc[6]^inbit} ^ {3&#x27;b0, crc[6]^inbit, 3&#x27;b0};
     end
 endfunction
 
 // 命令发送帧拼接相关寄存器
-reg  [ 5:0] req_cmd = 6&#39;b0;         // 锁存用户输入的 6 位命令索引 [45:40]
-reg  [31:0] req_arg = 32&#39;b0;        // 锁存用户输入的 32 位命令参数 [39:8]
-reg  [ 6:0] req_crc = 7&#39;b0;         // 用于实时计算并存储的 7 位 CRC7 [7:1]
+reg  [ 5:0] req_cmd = 6&#x27;b0;         // 锁存用户输入的 6 位命令索引 [45:40]
+reg  [31:0] req_arg = 32&#x27;b0;        // 锁存用户输入的 32 位命令参数 [39:8]
+reg  [ 6:0] req_crc = 7&#x27;b0;         // 用于实时计算并存储的 7 位 CRC7 [7:1]
 
 // 拼接完整的 52 位 SD 命令请求帧：
-// [51:50]=2&#39;b11(传输方向:主机到卡), [49:44]=命令号, [43:12]=32位参数, [11:5]=CRC7, [4]=1&#39;b1(结束位)
-// 注意：此处 6&#39;b111101 高两位 11 为前导/方向位，后面 1101 即为传输起始标记
-wire [51:0] request = {6&#39;b111101, req_cmd, req_arg, req_crc, 1&#39;b1};
+// [51:50]=2&#x27;b11(传输方向:主机到卡), [49:44]=命令号, [43:12]=32位参数, [11:5]=CRC7, [4]=1&#x27;b1(结束位)
+// 注意：此处 6&#x27;b111101 高两位 11 为前导/方向位，后面 1101 即为传输起始标记
+wire [51:0] request = {6&#x27;b111101, req_cmd, req_arg, req_crc, 1&#x27;b1};
 
 // 响应接收移位寄存器 (接收 SD 卡返回的 39 位数据)
-reg [38:0] response = 39&#39;b0;
+reg [38:0] response = 39&#x27;b0;
 
 // 截取响应帧中的 32 位有效参数部分输出给外部
 assign resparg = response[31:0];
 
 // 分频器与计数器定义
-reg  [17:0] clkdivr = 18&#39;h3ffff;   // 动态锁存的时钟分频周期比较值
-reg  [17:0] clkcnt  = 18&#39;b0;       // 分频主计数器
-reg  [15:0] cnt1 = 16&#39;b0;          // 计数器1: 预等待周期计数 (precnt)
-reg  [ 5:0] cnt2 = 6&#39;h3f;          // 计数器2: 命令发送移位计数 (最大51位)
-reg  [ 7:0] cnt3 = 8&#39;b0;           // 计数器3: 等待 SD 卡响应超时计数器
-reg  [ 7:0] cnt4 = 8&#39;hff;          // 计数器4: 响应接收移位计数器
+reg  [17:0] clkdivr = 18&#x27;h3ffff;   // 动态锁存的时钟分频周期比较值
+reg  [17:0] clkcnt  = 18&#x27;b0;       // 分频主计数器
+reg  [15:0] cnt1 = 16&#x27;b0;          // 计数器1: 预等待周期计数 (precnt)
+reg  [ 5:0] cnt2 = 6&#x27;h3f;          // 计数器2: 命令发送移位计数 (最大51位)
+reg  [ 7:0] cnt3 = 8&#x27;b0;           // 计数器3: 等待 SD 卡响应超时计数器
+reg  [ 7:0] cnt4 = 8&#x27;hff;          // 计数器4: 响应接收移位计数器
 
 //--------------------------------------------------------------------------------------------------------
-// 主时序逻辑逻辑控制块
+// 主时序逻辑控制块
 //--------------------------------------------------------------------------------------------------------
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin
         // 复位状态：复位所有寄存器与控制标志
-        {busy, done, timeout, syntaxe} &lt;= 4&#39;b0000;
-        sdclk &lt;= 1&#39;b0;
-        {sdcmdoe, sdcmdout} &lt;= 2&#39;b01;
-        {req_cmd, req_arg, req_crc} &lt;= 45&#39;b0;
-        response &lt;= 39&#39;b0;
-        clkdivr &lt;= 18&#39;h3ffff;
-        clkcnt  &lt;= 18&#39;b0;
-        cnt1 &lt;= 16&#39;b0;
-        cnt2 &lt;= 6&#39;h3f;
-        cnt3 &lt;= 8&#39;b0;
-        cnt4 &lt;= 8 me&#39;hff;
+        {busy, done, timeout, syntaxe} &lt;= 4&#x27;b0000;
+        sdclk &lt;= 1&#x27;b0;
+        {sdcmdoe, sdcmdout} &lt;= 2&#x27;b01;
+        {req_cmd, req_arg, req_crc} &lt;= 45&#x27;b0;
+        response &lt;= 39&#x27;b0;
+        clkdivr &lt;= 18&#x27;h3ffff;
+        clkcnt  &lt;= 18&#x27;b0;
+        cnt1 &lt;= 16&#x27;b0;
+        cnt2 &lt;= 6&#x27;h3f;
+        cnt3 &lt;= 8&#x27;b0;
+        cnt4 &lt;= 8&#x27;hff;
     end else begin
         // 默认将脉冲信号清零 (单周期脉冲)
-        {done, timeout, syntaxe} &lt;= 3&#39;b000;
+        {done, timeout, syntaxe} &lt;= 3&#x27;b000;
         
         // --- 1. 时钟分频生成模块 (产生 sdclk) ---
-        clkcnt &lt;= ( clkcnt &lt; {clkdivr[16:0], 1&#39;b1} ) ? clkcnt + 18&#39;d1 : 18&#39;b0;
+        clkcnt &lt;= ( clkcnt &lt; {clkdivr[16:0], 1&#x27;b1} ) ? clkcnt + 18&#x27;d1 : 18&#x27;b0;
         
-        if (clkcnt == 18&#39;b0)
-            clkdivr &lt;= {2&#39;h0, clkdiv} + 18&#39;d1; // 动态更新分频周期
+        if (clkcnt == 18&#x27;b0)
+            clkdivr &lt;= {2&#x27;h0, clkdiv} + 18&#x27;d1; // 动态更新分频周期
         
         // 翻转产生翻转率 50% 的 sdclk 时钟信号
         if (clkcnt == clkdivr)
-            sdclk &lt;= 1&#39;b0;                     // 下降沿：在此沿更新发送数据
-        else if (clkcnt == {clkdivr[16:0], 1&#39;b1})
-            sdclk &lt;= 1&#39;b1;                     // 上升沿：在此沿采样响应数据
+            sdclk &lt;= 1&#x27;b0;                     // 下降沿：在此沿更新发送数据
+        else if (clkcnt == {clkdivr[16:0], 1&#x27;b1})
+            sdclk &lt;= 1&#x27;b1;                     // 上升沿：在此沿采样响应数据
         
         // --- 2. 控制状态机逻辑 ---
         if (~busy) begin
             // 【空闲状态】: 监听 start 启动信号，锁存输入参数并初始化计数器
-            if (start) busy &lt;= 1&#39;b1;
+            if (start) busy &lt;= 1&#x27;b1;
             req_cmd &lt;= cmd;
             req_arg &lt;= arg;
-            req_crc &lt;= 7&#39;b0;
+            req_crc &lt;= 7&#x27;b0;
             cnt1 &lt;= precnt;       // 加载预延迟周期数
-            cnt2 &lt;= 6&#39;d51;        // 加载命令帧总位数 (51~0，共52位)
+            cnt2 &lt;= 6&#x27;d51;        // 加载命令帧总位数 (51~0，共52位)
             cnt3 &lt;= TIMEOUT;      // 加载超时计数值 (250)
-            cnt4 &lt;= 8&#39;d134;       // 加载接收阶段控制参数
+            cnt4 &lt;= 8&#x27;d134;       // 加载接收阶段控制参数
         end else if (done) begin
             // 【完成状态】: 命令交互完成，清除忙标志
-            busy &lt;= 1 me&#39;b0;
+            busy &lt;= 1&#x27;b0;
         end else if (clkcnt == clkdivr) begin
             // 【数据发送阶段】: 在 sdclk 下降沿更新输出数据 (确保 SD 卡在上升沿能稳定采样)
-            {sdcmdoe, sdcmdout} &lt;= 2&#39;b01; // 默认切回高阻，输出高电平
+            {sdcmdoe, sdcmdout} &lt;= 2&#x27;b01; // 默认切回高阻，输出高电平
             
-            if (cnt1 != 16&#39;b0) begin
+            if (cnt1 != 16&#x27;b0) begin
                 // 阶段 A: 执行预等待延迟
-                cnt1 &lt;= cnt1 - 16&#39;d1;
-            end else if (cnt2 != 6&#39;h3f) begin
+                cnt1 &lt;= cnt1 - 16&#x27;d1;
+            end else if (cnt2 != 6&#x27;h3f) begin
                 // 阶段 B: 串行移位发送 52 位命令帧
-                cnt2 &lt;= cnt2 - 6&#39;d1;
-                {sdcmdoe, sdcmdout} &lt;= {1&#39;b1, request[cnt2]}; // 打开使能，串行吐出 Bit
+                cnt2 &lt;= cnt2 - 6&#x27;d1;
+                {sdcmdoe, sdcmdout} &lt;= {1&#x27;b1, request[cnt2]}; // 打开使能，串行吐出 Bit
                 
                 // 动态更新 CRC7 校验码 (仅对 CMD索引 和 参数 部分做 CRC 计算)
                 if (cnt2 &gt;= 8 &amp;&amp; cnt2 &lt; 48) 
                     req_crc &lt;= CalcCrc7(req_crc, request[cnt2]);
             end
-        end else if (clkcnt == {clkdivr[16:0], 1&#39;b1} &amp;&amp; cnt1 == 16&#39;b0 &amp;&amp; cnt2 == 6&#39;h3f) begin
+        end else if (clkcnt == {clkdivr[16:0], 1&#x27;b1} &amp;&amp; cnt1 == 16&#x27;b0 &amp;&amp; cnt2 == 6&#x27;h3f) begin
             // 【数据接收阶段】: 在 sdclk 上升沿采样 SD 卡返回的数据
-            if (cnt3 != 8&#39;b0) begin
+            if (cnt3 != 8&#x27;b0) begin
                 // 阶段 C: 等待 SD 卡拉低总线以响应 (起始位为低电平 0)
-                cnt3 &lt;= cnt3 - 8&#39;d1;
+                cnt3 &lt;= cnt3 - 8&#x27;d1;
                 if (~sdcmdin)
-                    cnt3 &lt;= 8&#39;b0; // 检测到起始位 0，退出等待，进入接收逻辑
-                else if (cnt3 == 8&#39;d1)
+                    cnt3 &lt;= 8&#x27;b0; // 检测到起始位 0，退出等待，进入接收逻辑
+                else if (cnt3 == 8&#x27;d1)
                     // 超过 250 个周期未检测到起始位，判定为超时
-                    {done, timeout, syntaxe} &lt;= 3&#39;b110;
-            end else if (cnt4 != 8&#39;hff) begin
+                    {done, timeout, syntaxe} &lt;= 3&#x27;b110;
+            end else if (cnt4 != 8&#x27;hff) begin
                 // 阶段 D: 串行移位接收 SD 卡返回的响应帧数据
-                cnt4 &lt;= cnt4 - 8&#39;d1;
+                cnt4 &lt;= cnt4 - 8&#x27;d1;
                 
                 // 移位锁存响应内容
-                if (cnt4 &gt;= 8&#39;d96)
+                if (cnt4 &gt;= 8&#x27;d96)
                     response &lt;= {response[37:0], sdcmdin};
                     
                 // 接收完成：检查响应格式并产生 done 结束脉冲
-                if (cnt4 == 8&#39;b0) begin
-                    {done, timeout} &lt;= 2&#39;b10;
+                if (cnt4 == 8&#x27;b0) begin
+                    {done, timeout} &lt;= 2&#x27;b10;
                     // 语法/校验检查：
                     // 1. response[38] 代表传输方向/起始标识，应为 0
-                    // 2. 检查返回的命令号是否与发出的 req_cmd 匹配 (特殊命令 6&#39;h3f 或 6&#39;b0 豁免)
-                    syntaxe &lt;= response[38] || ((response[37:32] != req_cmd) &amp;&amp; (response[37:32] != 6&#39;h3f) &amp;&amp; (response[37:32] != 6&#39;b0));
+                    // 2. 检查返回的命令号是否与发出的 req_cmd 匹配 (特殊命令 6&#x27;h3f 或 6&#x27;b0 豁免)
+                    syntaxe &lt;= response[38] || ((response[37:32] != req_cmd) &amp;&amp; (response[37:32] != 6&#x27;h3f) &amp;&amp; (response[37:32] != 6&#x27;b0));
                 end
             end
         end
     end
 
-endmodule
-</code></pre></div>
-<p>代码部分涉及到很多状态机的内容，有些复杂的问题可以咨询ai详细介绍一下代码</p>
-<pre class="module-diagram" aria-label="sdcmd_ctrl IP 模块结构图">
-=========================================================================================
+endmodule</code></pre>
+</div>
+<p>代码部分涉及到较多状态机细节，阅读时可对照下方模块结构图理解各端口职责。</p>
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">TEXT</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-text">=========================================================================================
 
                                      sdcmd_ctrl IP 模块
 =========================================================================================
-</pre>
-<div class="code-container"><div class="code-header"><span class="code-lang">VERILOG / HARDWARE</span><button class="copy-btn" type="button" onclick="copyCode(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button></div><pre><code>                                 +---------------+
-                                 |  sdcmd_ctrl   |
-                                 |               |
-         [ 系统时钟与复位 ]       |               |        [ SD 物理总线接口 ]
----------------------------------+               +----------------------------------
-clk  --------------------------&gt; |               | ====&gt; sdclk (SD卡驱动时钟)
-rstn --------------------------&gt; |               |
-                                 |               | &lt;===&gt; sdcmd (CMD双向命令/响应总线)
-         [ 时钟配置 ]            |               |       |
----------------------------------+               |       |-- (内部三态门驱动控制)
-clkdiv [15:0] -----------------&gt; |               |           - 输出驱动模式
-                                 |               |           - 高阻输入采样模式
-         [ 用户控制输入 ]        |   内部核心    |
----------------------------------+   控制逻辑    |        [ 运行状态标志 ]
-start -------------------------&gt; |               +----------------------------------
-precnt [15:0] -----------------&gt; |               | ----&gt; busy     (忙状态)
-cmd [5:0] ---------------------&gt; |   +-------+   | ----&gt; done     (完成脉冲)
-arg [31:0] --------------------&gt; |   | CRC7  |   | ----&gt; timeout  (响应超时错误)
-                                 |   +-------+   | ----&gt; syntaxe  (响应语法/格式错误)
-                                 |               |
-                                 |               |        [ 解析出的响应数据 Payload ]
-                                 |               +----------------------------------
-                                 |               | ====&gt; resparg [31:0] (32位响应参数)
-                                 +---------------+
-</code></pre></div>
-<p>=========================================================================================</p>
-<h3>sd_reader.sv：SD 卡协议控制层</h3>
-<ul>
-<li><p>初始化 SD 卡；</p>
+                                     +---------------+
+                                     |  sdcmd_ctrl   |
+                                     |               |
+             [ 系统时钟与复位 ]       |               |        [ SD 物理总线接口 ]
+    ---------------------------------+               +----------------------------------
+    clk  --------------------------&gt; |               | ====&gt; sdclk (SD卡驱动时钟)
+    rstn --------------------------&gt; |               |
+                                     |               | &lt;===&gt; sdcmd (CMD双向命令/响应总线)
+             [ 时钟配置 ]            |               |       |
+    ---------------------------------+               |       |-- (内部三态门驱动控制)
+    clkdiv [15:0] -----------------&gt; |               |           - 输出驱动模式
+                                     |               |           - 高阻输入采样模式
+             [ 用户控制输入 ]        |   内部核心    |
+    ---------------------------------+   控制逻辑    |        [ 运行状态标志 ]
+    start -------------------------&gt; |               +----------------------------------
+    precnt [15:0] -----------------&gt; |               | ----&gt; busy     (忙状态)
+    cmd [5:0] ---------------------&gt; |   +-------+   | ----&gt; done     (完成脉冲)
+    arg [31:0] --------------------&gt; |   | CRC7  |   | ----&gt; timeout  (响应超时错误)
+                                     |   +-------+   | ----&gt; syntaxe  (响应语法/格式错误)
+                                     |               |
+                                     |               |        [ 解析出的响应数据 Payload ]
+                                     |               +----------------------------------
+                                     |               | ====&gt; resparg [31:0] (32位响应参数)
+                                     +---------------+
+=========================================================================================</code></pre>
+</div>
+<h3 id="sec-4-2" class="doc-h3">2. <code>sd_reader</code>：SD 卡协议控制层</h3>
+<ul class="doc-list">
+<li>初始化 SD 卡；
 </li>
-<li><p>识别 SDv1、SDv2、SDHC；</p>
+<li>识别 SDv1、SDv2、SDHC；
 </li>
-<li><p>发送 <code>CMD0</code>、<code>CMD8</code>、<code>ACMD41</code>、<code>CMD17</code>；</p>
+<li>发送 <code>CMD0</code>、<code>CMD8</code>、<code>ACMD41</code>、<code>CMD17</code>；
 </li>
-<li><p>接收 <code>DAT0</code> 上的 512 字节扇区数据；</p>
+<li>接收 <code>DAT0</code> 上的 512 字节扇区数据；
 </li>
-<li><p>输出 <code>rvalid/raddr/rdata</code>。</p>
+<li>输出 <code>rvalid/raddr/rdata</code>。
 </li>
 </ul>
-<div class="code-container"><div class="code-header"><span class="code-lang">VERILOG / HARDWARE</span><button class="copy-btn" type="button" onclick="copyCode(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button></div><pre><code>// https://github.com/WangXuan95/FPGA-SDcard-Reader
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">VERILOG</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-verilog">// https://github.com/WangXuan95/FPGA-SDcard-Reader
 //--------------------------------------------------------------------------------------------------------
 // 模块名称 : sd_reader
 // 模块类型 : 可综合，IP 顶层模块
@@ -653,11 +696,11 @@ arg [31:0] --------------------&gt; |   | CRC7  |   | ----&gt; timeout  (响应�
 //--------------------------------------------------------------------------------------------------------
 
 module sd_reader # (
-    parameter [2:0] CLK_DIV = 3&#39;d1,     // 时钟分频参数：
-                                        // 当系统 clk =   0 ~  25MHz 时，设置 CLK_DIV = 3&#39;d0
-                                        // 当系统 clk =  25 ~  50MHz 时，设置 CLK_DIV = 3&#39;d1
-                                        // 当系统 clk =  50 ~ 100MHz 时，设置 CLK_DIV = 3&#39;d2
-                                        // 当系统 clk = 100 ~ 200MHz 时，设置 CLK_DIV = 3&#39;d3
+    parameter [2:0] CLK_DIV = 3&#x27;d1,     // 时钟分频参数：
+                                        // 当系统 clk =   0 ~  25MHz 时，设置 CLK_DIV = 3&#x27;d0
+                                        // 当系统 clk =  25 ~  50MHz 时，设置 CLK_DIV = 3&#x27;d1
+                                        // 当系统 clk =  50 ~ 100MHz 时，设置 CLK_DIV = 3&#x27;d2
+                                        // 当系统 clk = 100 ~ 200MHz 时，设置 CLK_DIV = 3&#x27;d3
                                         // ......
     parameter       SIMULATE = 0        // 仿真模式开关：1=加快初始化与等待周期以缩短仿真时间；0=实际硬件部署
 ) (
@@ -690,17 +733,17 @@ module sd_reader # (
 initial {outen, outaddr, outbyte} = 0;
 
 // SD 卡类型编码枚举
-localparam [1:0] UNKNOWN = 2&#39;d0,       // 未知类型 / 初始化未完成
-                 SDv1    = 2&#39;d1,       // 1.x 标准容量卡 (≤2GB)
-                 SDv2    = 2&#39;d2,       // 2.x 标准容量卡 (≤2GB, 按字节寻址)
-                 SDHCv2  = 2&#39;d3;       // 2.x/3.x 高容量卡 (&gt;2GB, 按扇区寻址)
+localparam [1:0] UNKNOWN = 2&#x27;d0,       // 未知类型 / 初始化未完成
+                 SDv1    = 2&#x27;d1,       // 1.x 标准容量卡 (≤2GB)
+                 SDv2    = 2&#x27;d2,       // 2.x 标准容量卡 (≤2GB, 按字节寻址)
+                 SDHCv2  = 2&#x27;d3;       // 2.x/3.x 高容量卡 (&gt;2GB, 按扇区寻址)
 
 // 根据系统时钟计算高速与低速时钟的分频系数
-localparam [15:0] FASTCLKDIV = 16&#39;d1 &lt;&lt; CLK_DIV ;
-localparam [15:0] SLOWCLKDIV = FASTCLKDIV * (SIMULATE ? 16&#39;d2 : 16&#39;d48); // 初始化阶段需用 400kHz 左右低速时钟
+localparam [15:0] FASTCLKDIV = 16&#x27;d1 &lt;&lt; CLK_DIV ;
+localparam [15:0] SLOWCLKDIV = FASTCLKDIV * (SIMULATE ? 16&#x27;d2 : 16&#x27;d48); // 初始化阶段需用 400kHz 左右低速时钟
 
 // 内部控制寄存器
-reg        start      = 1 me / 1&#39;b0;    // 触发底层 sdcmd_ctrl 发送命令的使能信号
+reg        start      = 1&#x27;b0;    // 触发底层 sdcmd_ctrl 发送命令的使能信号
 reg [15:0] precnt     = 0;          // 发送命令前的时钟延时等待计数
 reg [ 5:0] cmd        = 0;          // 当前发送的 SD 命令号 (如 CMD0, CMD8 等)
 reg [31:0] arg        = 0;          // 当前发送命令携带的 32-bit 参数
@@ -711,20 +754,20 @@ reg [31:0] rsectoraddr = 0;         // 锁存的目标读取地址（字节地�
 wire        busy, done, timeout, syntaxe;
 wire[31:0] resparg;                 // SD 卡返回 Response 中的 32 位参数
 
-reg        sdv1_maybe = 1&#39;b0;       // 怀疑是 SDv1 卡的标记位
+reg        sdv1_maybe = 1&#x27;b0;       // 怀疑是 SDv1 卡的标记位
 reg [ 2:0] cmd8_cnt   = 0;          // CMD8 命令重试计数器
 reg [15:0] rca        = 0;          // 锁定 SD 卡发布相对地址 (Relative Card Address)
 
 // 主命令控制状态机（对应 SD 卡初始化及读取流程）
-localparam [3:0] CMD0=4&#39;d0, CMD8=4&#39;d1, CMD55_41=4&#39;d2, ACMD41=4&#39;d3,
-                 CMD2=4&#39;d4, CMD3=4&#39;d5, CMD7=4&#39;d6, CMD16=4&#39;d7,
-                 CMD17=4&#39;d8, READING=4&#39;d9, READING2=4&#39;d10;
+localparam [3:0] CMD0=4&#x27;d0, CMD8=4&#x27;d1, CMD55_41=4&#x27;d2, ACMD41=4&#x27;d3,
+                 CMD2=4&#x27;d4, CMD3=4&#x27;d5, CMD7=4&#x27;d6, CMD16=4&#x27;d7,
+                 CMD17=4&#x27;d8, READING=4&#x27;d9, READING2=4&#x27;d10;
 reg [3:0] sdcmd_stat = CMD0;
 
 // 数据接收控制相关的局部变量与状态机
-reg        sdclkl = 1&#39;b0;           // 用于对 sdclk 进行打拍边沿检测
-localparam [2:0] RWAIT=3&#39;d0, RDURING=3&#39;d1, RTAIL=3 me / 3&#39;d2,
-                 RDONE=3&#39;d3, RTIMEOUT=3&#39;d4;
+reg        sdclkl = 1&#x27;b0;           // 用于对 sdclk 进行打拍边沿检测
+localparam [2:0] RWAIT=3&#x27;d0, RDURING=3&#x27;d1, RTAIL=3&#x27;d2,
+                 RDONE=3&#x27;d3, RTIMEOUT=3&#x27;d4;
 reg [2:0] sddat_stat = RWAIT;       // 数据接收状态机
 reg [31:0] ridx   = 0;              // 数据位/字节接收计数器
 
@@ -770,16 +813,16 @@ endtask
 //--------------------------------------------------------------------------------------------------------
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin
-        set_cmd(0, 16&#39;d0, 6&#39;d0, 32&#39;d0);
+        set_cmd(0, 16&#x27;d0, 6&#x27;d0, 32&#x27;d0);
         clkdiv      &lt;= SLOWCLKDIV;      // 上电默认使用低速时钟（&lt;400kHz）
         rsectoraddr &lt;= 0;
         rca         &lt;= 0;
-        sdv1_maybe  &lt;= 1&#39;b0;
+        sdv1_maybe  &lt;= 1&#x27;b0;
         card_type   &lt;= UNKNOWN;
         sdcmd_stat  &lt;= CMD0;
         cmd8_cnt    &lt;= 0;
     end else begin
-        set_cmd(0, 16&#39;d0, 6&#39;d0, 32&#39;d0); // 默认不触发命令（脉冲化逻辑）
+        set_cmd(0, 16&#x27;d0, 6&#x27;d0, 32&#x27;d0); // 默认不触发命令（脉冲化逻辑）
 
         if(sdcmd_stat == READING2) begin
             // 正在接收数据块阶段的异常/完成监控
@@ -793,14 +836,14 @@ always @ (posedge clk or negedge rstn)
         end else if(~busy) begin
             // 底层命令控制器处于空闲状态，依据状态机下发相应 SD 命令
             case(sdcmd_stat)
-                CMD0    :   set_cmd(1, (SIMULATE?512:64000),  0,  32&#39;h00000000);  // GO_IDLE_STATE: 复位 SD 卡至空闲态
-                CMD8    :   set_cmd(1,                 512 ,  8,  32&#39;h000001aa);  // SEND_IF_COND: 检查接口工作条件(VHS=1, check pattern=0xAA)
-                CMD55_41:   set_cmd(1,                 512 , 55,  32&#39;h00000000);  // APP_CMD: 告知下一条命令是特定应用命令 ACMD
-                ACMD41  :   set_cmd(1,                 256 , 41,  32&#39;h40100000);  // SD_SEND_OP_COND: 发送容量支持信息并询问是否上电完成
-                CMD2    :   set_cmd(1,                 256 ,  2,  32&#39;h00000000);  // ALL_SEND_CID: 读取卡身份标识 (CID 寄存器)
-                CMD3    :   set_cmd(1,                 256 ,  3,  32&#39;h00000000);  // SEND_RELATIVE_ADDR: 要求卡发布新的相对地址 (RCA)
-                CMD7    :   set_cmd(1,                 256 ,  7, {rca,16&#39;h0});    // SELECT/DESELECT_CARD: 选中该卡，使其进入传输状态 (Transfer State)
-                CMD16   :   set_cmd(1, (SIMULATE?512:64000), 16,  32&#39;h00000200);  // SET_BLOCKLEN: 设置数据块大小为 512 字节
+                CMD0    :   set_cmd(1, (SIMULATE?512:64000),  0,  32&#x27;h00000000);  // GO_IDLE_STATE: 复位 SD 卡至空闲态
+                CMD8    :   set_cmd(1,                 512 ,  8,  32&#x27;h000001aa);  // SEND_IF_COND: 检查接口工作条件(VHS=1, check pattern=0xAA)
+                CMD55_41:   set_cmd(1,                 512 , 55,  32&#x27;h00000000);  // APP_CMD: 告知下一条命令是特定应用命令 ACMD
+                ACMD41  :   set_cmd(1,                 256 , 41,  32&#x27;h40100000);  // SD_SEND_OP_COND: 发送容量支持信息并询问是否上电完成
+                CMD2    :   set_cmd(1,                 256 ,  2,  32&#x27;h00000000);  // ALL_SEND_CID: 读取卡身份标识 (CID 寄存器)
+                CMD3    :   set_cmd(1,                 256 ,  3,  32&#x27;h00000000);  // SEND_RELATIVE_ADDR: 要求卡发布新的相对地址 (RCA)
+                CMD7    :   set_cmd(1,                 256 ,  7, {rca,16&#x27;h0});    // SELECT/DESELECT_CARD: 选中该卡，使其进入传输状态 (Transfer State)
+                CMD16   :   set_cmd(1, (SIMULATE?512:64000), 16,  32&#x27;h00000200);  // SET_BLOCKLEN: 设置数据块大小为 512 字节
                 CMD17   :   if(rstart) begin                                    // READ_SINGLE_BLOCK: 用户发起读取扇区请求
                                 // SDHC 卡按扇区号寻址(rsector)；SDv1/v2 卡按字节寻址(rsector &lt;&lt; 9，即乘以 512)
                                 set_cmd(1, 96, 17, (card_type==SDHCv2) ? rsector : (rsector&lt;&lt;9) );
@@ -812,14 +855,14 @@ always @ (posedge clk or negedge rstn)
             // 当底层命令控制器执行完命令并返回响应 (done==1) 时，对结果进行分析与状态跳转
             case(sdcmd_stat)
                 CMD0    :   sdcmd_stat &lt;= CMD8;
-                CMD8    :   if(~timeout &amp;&amp; ~syntaxe &amp;&amp; resparg[7:0]==8&#39;haa) begin
+                CMD8    :   if(~timeout &amp;&amp; ~syntaxe &amp;&amp; resparg[7:0]==8&#x27;haa) begin
                                 // CMD8 响应成功，说明为 SDv2 或 SDHC 卡
                                 sdcmd_stat &lt;= CMD55_41;
                             end else if(timeout) begin
                                 // 如果 CMD8 连续 8 次响应超时，推断可能是 SDv1 卡
-                                cmd8_cnt &lt;= cmd8_cnt + 3&#39;d1;
-                                if(cmd8_cnt == 3&#39;b111) begin
-                                    sdv1_maybe &lt;= 1&#39;b1;
+                                cmd8_cnt &lt;= cmd8_cnt + 3&#x27;d1;
+                                if(cmd8_cnt == 3&#x27;b111) begin
+                                    sdv1_maybe &lt;= 1&#x27;b1;
                                     sdcmd_stat &lt;= CMD55_41;
                                 end
                             end
@@ -859,14 +902,14 @@ always @ (posedge clk or negedge rstn)
 //--------------------------------------------------------------------------------------------------------
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin
-        outen      &lt;= 1&#39;b0;
+        outen      &lt;= 1&#x27;b0;
         outaddr    &lt;= 0;
         outbyte    &lt;= 0;
-        sdclkl     &lt;= 1&#39;b0;
+        sdclkl     &lt;= 1&#x27;b0;
         sddat_stat &lt;= RWAIT;
         ridx       &lt;= 0;
     end else begin
-        outen   &lt;= 1&#39;b0;
+        outen   &lt;= 1&#x27;b0;
         outaddr &lt;= 0;
         sdclkl  &lt;= sdclk;                   // 打拍用于抓取 sdclk 的上升沿
 
@@ -890,11 +933,11 @@ always @ (posedge clk or negedge rstn)
                 end
                 RDURING : begin
                     // 接收 512 字节的数据内容 (数据按高位 MSB 在前串行吐出)
-                    outbyte[3&#39;d7 - ridx[2:0]] &lt;= sddat0;
+                    outbyte[3&#x27;d7 - ridx[2:0]] &lt;= sddat0;
 
                     // 每组满 8 位 (1 字节) 即向外输出一个有效数据脉冲
-                    if(ridx[2:0] == 3&#39;d7) begin
-                        outen   &lt;= 1&#39;b1;
+                    if(ridx[2:0] == 3&#x27;d7) begin
+                        outen   &lt;= 1&#x27;b1;
                         outaddr &lt;= ridx[11:3];       // 得到当前字节在扇区中的地址偏移 (0 - 511)
                     end
 
@@ -916,48 +959,62 @@ always @ (posedge clk or negedge rstn)
         end
     end
 
-endmodule
-</code></pre></div>
-<pre class="module-diagram" aria-label="sd_reader IP 顶层模块结构图">
-sd_reader IP 顶层模块
+endmodule</code></pre>
+</div>
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">TEXT</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-text">sd_reader IP 顶层模块
                        +---------------------------+
                        |         sd_reader         |
                        |                           |
     [ 系统时钟与复位 ] |                           |       [ SD 物理总线接口 ]
 -----------------------+                           +-----------------------------------
-clk ------------------->|                           | ====> sdclk  (SD卡驱动时钟)
-rstn ------------------>|                           | <===> sdcmd  (CMD双向命令/响应总线)
-                       |                           | ----> sddat0 (数据线0, 仅FPGA接收)
+clk -------------------&gt;|                           | ====&gt; sdclk  (SD卡驱动时钟)
+rstn ------------------&gt;|                           | &lt;===&gt; sdcmd  (CMD双向命令/响应总线)
+                       |                           | ----&gt; sddat0 (数据线0, 仅FPGA接收)
      [ 用户控制接口 ]   |                           |
 -----------------------+                           |       [ SD卡卡状态输出 ]
-rstart ---------------->|                           +-----------------------------------
-rsector [31:0] -------->|                           | ----> card_stat [3:0] (初始化状态)
-                       |                           | ----> card_type [1:0] (识别出的卡类型)
+rstart ----------------&gt;|                           +-----------------------------------
+rsector [31:0] --------&gt;|                           | ----&gt; card_stat [3:0] (初始化状态)
+                       |                           | ----&gt; card_type [1:0] (识别出的卡类型)
    [ 用户状态/握手 ]   |   +-------------------+   |
 -----------------------+   |    sdcmd_ctrl     |   |       [ 扇区数据输出接口 ]
-rbusy <-----------------|---|  (底层命令控制器)  |---|-----------------------------------
-rdone <-----------------|   +-------------------+   | ----> outen  (数据有效脉冲)
-                       |                           | ----> outaddr [8:0] (字节地址0~511)
-                       |   +-------------------+   | ----> outbyte [7:0] (读出的字节数据)
+rbusy &lt;-----------------|---|  (底层命令控制器)  |---|-----------------------------------
+rdone &lt;-----------------|   +-------------------+   | ----&gt; outen  (数据有效脉冲)
+                       |                           | ----&gt; outaddr [8:0] (字节地址0~511)
+                       |   +-------------------+   | ----&gt; outbyte [7:0] (读出的字节数据)
                        |   |  DAT 数据串行接收  |   |
-                       |   |   & 字节解包逻辑  |   |
+                       |   |   &amp; 字节解包逻辑  |   |
                        |   +-------------------+   |
-                       +---------------------------+
-</pre>
-
-
-
-<h3>sd_file_list_reader.sv：文件系统层</h3>
-<ul>
-<li>保存 512-byte 扇区；</li>
-<li>解析 MBR/DBR；</li>
-<li>识别 FAT16/FAT32；</li>
-<li>扫描根目录；</li>
-<li>根据 FAT 簇链读取文件；</li>
-<li>输出 <code>outen/outbyte</code>。</li>
+                       +---------------------------+</code></pre>
+</div>
+<h3 id="sec-4-3" class="doc-h3">3. <code>sd_file_list_reader</code>：文件系统层</h3>
+<ul class="doc-list">
+<li>保存 512-byte 扇区；
+</li>
+<li>解析 MBR/DBR；
+</li>
+<li>识别 FAT16/FAT32；
+</li>
+<li>扫描根目录；
+</li>
+<li>根据 FAT 簇链读取文件；
+</li>
+<li>输出 <code>outen/outbyte</code>。
+</li>
 </ul>
 <p>它在这里例化 <code>sd_reader</code>：</p>
-<div class="code-container"><div class="code-header"><span class="code-lang">VERILOG / HARDWARE</span><button class="copy-btn" type="button" onclick="copyCode(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button></div><pre><code>//--------------------------------------------------------------------------------------------------------
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">VERILOG</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-verilog">//--------------------------------------------------------------------------------------------------------
 // 模块名称 : sd_file_list_reader
 // 模块类型 : 可综合，IP顶层模块
 // 语法标准 : Verilog 2001 (IEEE1364-2001)
@@ -972,14 +1029,14 @@ rdone <-----------------|   +-------------------+   | ----> outen  (数据有效
 
 module sd_file_list_reader #(
     // 参数说明：分频系数，用于配合系统时钟频率产生合适速率的SD卡时钟
-    parameter      [2:0] CLK_DIV               = 3&#39;d2,          // clk =   0~ 25MHz 时，设置为 3&#39;d1
-                                                                // clk =  25~ 50MHz 时，设置为 3 me2
-                                                                // clk =  50~100MHz 时，设置为 3&#39;d3
-                                                                // clk = 100~200MHz 时，设置为 3&#39;d4
+    parameter      [2:0] CLK_DIV               = 3&#x27;d2,          // clk =   0~ 25MHz 时，设置为 3&#x27;d1
+                                                                // clk =  25~ 50MHz 时，设置为 3&#x27;d2
+                                                                // clk =  50~100MHz 时，设置为 3&#x27;d3
+                                                                // clk = 100~200MHz 时，设置为 3&#x27;d4
                                                                 // ......
     parameter            SIMULATE              = 0,             // 0: 实际硬件使用; 1: 仅用于仿真（完成时会自动 $finish）
-    parameter      [1:0] MBR_PARTITION_NUMBER = 2&#39;d2,           // 范围 1..4; 选择包含镜像的目标 MBR 分区号
-    parameter      [31:0] DIRECT_PARTITION_LBA = 32&#39;d0          // 非0时：跳过MBR解析，直接将此值作为分区起始LBA扇区号
+    parameter      [1:0] MBR_PARTITION_NUMBER = 2&#x27;d2,           // 范围 1..4; 选择包含镜像的目标 MBR 分区号
+    parameter      [31:0] DIRECT_PARTITION_LBA = 32&#x27;d0          // 非0时：跳过MBR解析，直接将此值作为分区起始LBA扇区号
 ) (
     // 系统控制接口
     input  wire       rstn,                  // 低电平复位：1为正常工作，0为复位状态
@@ -1017,11 +1074,11 @@ module sd_file_list_reader #(
     output debug_filesystem_state            // 调试：主状态机当前状态
 );
 
-initial file_found = 1&#39;b0;
+initial file_found = 1&#x27;b0;
 initial {outen,outbyte} = 0;
 
 // 底层扇区读取控制信号
-reg        read_start     = 1&#39;b0;            // 触发底层 sd_reader 读取一个扇区的脉冲
+reg        read_start     = 1&#x27;b0;            // 触发底层 sd_reader 读取一个扇区的脉冲
 reg  [31:0] read_sector_no = 0;              // 目标读取扇区的绝对 LBA 地址
 wire        read_done;                       // 底层 sd_reader 完成 512 字节读取的脉冲信号
 
@@ -1050,8 +1107,8 @@ wire [23:0] curr_cluster_fat_no_fat16;                        // 包含该簇号
 assign {curr_cluster_fat_no_fat16,curr_cluster_fat_offset_fat16} = curr_cluster;
 
 reg  [31:0] target_cluster = 0;               // 从 FAT32 表中检索到的下一个簇号
-reg  [15:0] target_cluster_fat16 = 16&#39;h0;     // 从 FAT16 表中检索到的下一个簇号
-reg  [ 7:0] cluster_sector_offset=8&#39;h0 , cluster_sector_offset_t;   // 当前在簇内的扇区偏移量 (0 ~ cluster_size-1)
+reg  [15:0] target_cluster_fat16 = 16&#x27;h0;     // 从 FAT16 表中检索到的下一个簇号
+reg  [ 7:0] cluster_sector_offset=8&#x27;h0 , cluster_sector_offset_t;   // 当前在簇内的扇区偏移量 (0 ~ cluster_size-1)
 
 reg  [31:0] file_cluster = 0;                 // 锁定目标文件的起始簇号
 reg  [31:0] file_size = 0;                    // 锁定目标文件的总字节大小
@@ -1060,25 +1117,25 @@ reg  [ 7:0] cluster_size = 0 , cluster_size_t;                 // 每簇包含�
 reg  [31:0] first_fat_sector_no = 0 , first_fat_sector_no_t;   // 第一张 FAT 表的起始绝对扇区号
 reg  [31:0] first_data_sector_no= 0 , first_data_sector_no_t;  // 数据区的起始绝对扇区号
 
-reg         search_fat = 1&#39;b0;                // 标志位：1 表示当前正在读取 FAT 表以获取下一个簇号
+reg         search_fat = 1&#x27;b0;                // 标志位：1 表示当前正在读取 FAT 表以获取下一个簇号
 
 // 文件系统解析主状态机定义
-localparam [2:0] RESET         = 3&#39;d0,        // 复位与初始参数配置状态
-                 SEARCH_MBR    = 3 me1,        // 搜索并解析主引导记录 (MBR)
-                 SEARCH_DBR    = 3&#39;d2,        // 搜索并解析 DOS 引导扇区 (DBR / Boot Sector)
-                 LS_ROOT_FAT16 = 3&#39;d3,        // 遍历解析 FAT16 根目录
-                 LS_ROOT_FAT32 = 3&#39;d4,        // 遍历解析 FAT32 根目录
-                 READ_A_FILE   = 3&#39;d5,        // 追踪簇链并读取指定文件的数据
-                 DONE          = 3&#39;d6;        // 完成所有操作
+localparam [2:0] RESET         = 3&#x27;d0,        // 复位与初始参数配置状态
+                 SEARCH_MBR    = 3&#x27;d1,        // 搜索并解析主引导记录 (MBR)
+                 SEARCH_DBR    = 3&#x27;d2,        // 搜索并解析 DOS 引导扇区 (DBR / Boot Sector)
+                 LS_ROOT_FAT16 = 3&#x27;d3,        // 遍历解析 FAT16 根目录
+                 LS_ROOT_FAT32 = 3&#x27;d4,        // 遍历解析 FAT32 根目录
+                 READ_A_FILE   = 3&#x27;d5,        // 追踪簇链并读取指定文件的数据
+                 DONE          = 3&#x27;d6;        // 完成所有操作
 
 reg        [2:0] filesystem_state = RESET;
 assign debug_filesystem_state = filesystem_state;
 assign done = filesystem_state == DONE;       // 处于 DONE 状态时输出高电平
 
-localparam [1:0] UNASSIGNED = 2&#39;d0,           // 未设定
-                 UNKNOWN    = 2&#39;d1,           // 未知/不支持的文件系统
-                 FAT16      = 2&#39;d2,           // FAT16 文件系统
-                 FAT32      = 2&#39;d3;           // FAT32 文件系统
+localparam [1:0] UNASSIGNED = 2&#x27;d0,           // 未设定
+                 UNKNOWN    = 2&#x27;d1,           // 未知/不支持的文件系统
+                 FAT16      = 2&#x27;d2,           // FAT16 文件系统
+                 FAT32      = 2&#x27;d3;           // FAT32 文件系统
 
 reg        [1:0] filesystem = UNASSIGNED,
                  filesystem_parsed;
@@ -1104,44 +1161,44 @@ always @ (posedge clk)
 // 解析 MBR 或 DBR 数据结构中的关键字段
 //----------------------------------------------------------------------------------------------------------------------
 // 判断有效引导扇区标志：末尾两字节必须为 0x55AA
-wire        is_boot_sector     = ( {sector_content[9&#39;h1FE],sector_content[9&#39;h1FF]}==16&#39;h55AA );
+wire        is_boot_sector     = ( {sector_content[9&#x27;h1FE],sector_content[9&#x27;h1FF]}==16&#x27;h55AA );
 // 判断是否为 DBR：首字节通常为 0xEB 或 0xE9 跳转指令
-wire        is_dbr             =    sector_content[0]==8&#39;hEB || sector_content[0]==8&#39;hE9;
+wire        is_dbr             =    sector_content[0]==8&#x27;hEB || sector_content[0]==8&#x27;hE9;
 
 // 根据参数选择 MBR 分区表中对应的 16 字节分区表项偏移 (首个 LBA 在 offset+8 处)
 localparam [8:0] MBR_START_LBA_OFFSET =
-    (MBR_PARTITION_NUMBER == 2&#39;d1) ? 9&#39;h1C6 :
-    (MBR_PARTITION_NUMBER == 2&#39;d2) ? 9&#39;h1D6 :
-    (MBR_PARTITION_NUMBER == 2&#39;d3) ? 9&#39;h1E6 : 9&#39;h1F6;
+    (MBR_PARTITION_NUMBER == 2&#x27;d1) ? 9&#x27;h1C6 :
+    (MBR_PARTITION_NUMBER == 2&#x27;d2) ? 9&#x27;h1D6 :
+    (MBR_PARTITION_NUMBER == 2&#x27;d3) ? 9&#x27;h1E6 : 9&#x27;h1F6;
 
 // 从 MBR 提取选定分区的起始扇区号 (LBA)
 wire [31:0] dbr_sector_no = {
-    sector_content[MBR_START_LBA_OFFSET + 9&#39;d3],
-    sector_content[MBR_START_LBA_OFFSET + 9&#39;d2],
-    sector_content[MBR_START_LBA_OFFSET + 9&#39;d1],
+    sector_content[MBR_START_LBA_OFFSET + 9&#x27;d3],
+    sector_content[MBR_START_LBA_OFFSET + 9&#x27;d2],
+    sector_content[MBR_START_LBA_OFFSET + 9&#x27;d1],
     sector_content[MBR_START_LBA_OFFSET]
 };
 
 // DBR 描述信息 (BPB 参数提取)
-wire [15:0] bytes_per_sector   =   {sector_content[9&#39;h00C],sector_content[9&#39;h00B]};  // 每扇区字节数，应为 512
-wire [ 7:0] sector_per_cluster =    sector_content[9&#39;h00D];                         // 每簇扇区数
-wire [15:0] resv_sectors       =   {sector_content[9&#39;h00F],sector_content[9&#39;h00E]};  // 保留扇区数
-wire [ 7:0] number_of_fat      =    sector_content[9&#39;h010];                         // FAT 表的副本数量 (通常为 2)
-wire [15:0] rootdir_itemcount  =   {sector_content[9&#39;h012],sector_content[9&#39;h011]};  // 根目录项最大数量 (仅 FAT16)
+wire [15:0] bytes_per_sector   =   {sector_content[9&#x27;h00C],sector_content[9&#x27;h00B]};  // 每扇区字节数，应为 512
+wire [ 7:0] sector_per_cluster =    sector_content[9&#x27;h00D];                         // 每簇扇区数
+wire [15:0] resv_sectors       =   {sector_content[9&#x27;h00F],sector_content[9&#x27;h00E]};  // 保留扇区数
+wire [ 7:0] number_of_fat      =    sector_content[9&#x27;h010];                         // FAT 表的副本数量 (通常为 2)
+wire [15:0] rootdir_itemcount  =   {sector_content[9&#x27;h012],sector_content[9&#x27;h011]};  // 根目录项最大数量 (仅 FAT16)
 
 reg  [31:0] sectors_per_fat = 0;
 reg  [31:0] root_cluster    = 0;
 
-// 组合逻辑组合解析：判断是 FAT16 还是 FAT32，并提取 FAT 表大小和根目录簇号
+// 组合逻辑解析：判断是 FAT16 还是 FAT32，并提取 FAT 表大小和根目录簇号
 always @ (*) begin    
-    sectors_per_fat   = {16&#39;h0, sector_content[9&#39;h017], sector_content[9 me6]};
+    sectors_per_fat   = {16&#x27;h0, sector_content[9&#x27;h017], sector_content[9&#x27;h016]};
     root_cluster      = 0;
     if(sectors_per_fat&gt;0) begin                     // 若 0x16 处的 FAT16 扇区数 &gt; 0 则判定为 FAT16
         filesystem_parsed = FAT16;
-    end else if(sector_content[9&#39;h056]==8&#39;h32) begin  // 检查 0x56 偏移处的字符串特征 (例如 &quot;FAT32   &quot;)
+    end else if(sector_content[9&#x27;h056]==8&#x27;h32) begin  // 检查 0x56 偏移处的字符串特征 (例如 &quot;FAT32   &quot;)
         filesystem_parsed = FAT32;
-        sectors_per_fat   = {sector_content[9&#39;h027],sector_content[9&#39;h026],sector_content[9&#39;h025],sector_content[9&#39;h024]};
-        root_cluster      = {sector_content[9&#39;h02F],sector_content[9&#39;h02E],sector_content[9&#39;h02D],sector_content[9&#39;h02C]};
+        sectors_per_fat   = {sector_content[9&#x27;h027],sector_content[9&#x27;h026],sector_content[9&#x27;h025],sector_content[9&#x27;h024]};
+        root_cluster      = {sector_content[9&#x27;h02F],sector_content[9&#x27;h02E],sector_content[9&#x27;h02D],sector_content[9&#x27;h02C]};
     end else begin                                   // 不支持或未识别的文件系统
         filesystem_parsed = UNKNOWN;
     end
@@ -1153,17 +1210,17 @@ end
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin           
         filesystem_state &lt;= RESET;
-        read_start &lt;= 1&#39;b0;
+        read_start &lt;= 1&#x27;b0;
         read_sector_no &lt;= 0;
         filesystem &lt;= UNASSIGNED;
-        search_fat &lt;= 1&#39;b0;
-        cluster_size &lt;= 8&#39;h0;
+        search_fat &lt;= 1&#x27;b0;
+        cluster_size &lt;= 8&#x27;h0;
         first_fat_sector_no   &lt;= 0;
         first_data_sector_no  &lt;= 0;
         curr_cluster          &lt;= 0;
-        cluster_sector_offset &lt;= 8&#39;h0;
+        cluster_sector_offset &lt;= 8&#x27;h0;
         rootdir_sector        &lt;= 0;
-        rootdir_sectorcount   &lt;= 16&#39;h0;
+        rootdir_sectorcount   &lt;= 16&#x27;h0;
     end else begin
         // 使用临时变量缓存，避免状态机内部阻塞与非阻塞赋值混用带来的逻辑隐患
         cluster_size_t = cluster_size;
@@ -1174,7 +1231,7 @@ always @ (posedge clk or negedge rstn)
         rootdir_sector_t = rootdir_sector;
         rootdir_sectorcount_t = rootdir_sectorcount;
     
-        read_start &lt;= 1&#39;b0;   // 默认清除扇区读取触发脉冲
+        read_start &lt;= 1&#x27;b0;   // 默认清除扇区读取触发脉冲
         
         if (read_done) begin  // 底层 sd_reader 完成一个扇区的读取时触发状态跃迁
             case(filesystem_state)
@@ -1189,7 +1246,7 @@ always @ (posedge clk or negedge rstn)
 
             // 状态 2: 解析 DBR 参数，计算 FAT 表和数据区起始 LBA
             SEARCH_DBR :    if(is_boot_sector &amp;&amp; is_dbr ) begin
-                                if(bytes_per_sector!=16&#39;d512) begin
+                                if(bytes_per_sector!=16&#x27;d512) begin
                                     filesystem_state &lt;= DONE;              // 仅支持 512 字节/扇区，否则终止
                                 end else begin
                                     filesystem &lt;= filesystem_parsed;
@@ -1198,12 +1255,12 @@ always @ (posedge clk or negedge rstn)
                                         first_fat_sector_no_t = read_sector_no + resv_sectors;
                                         
                                         // 计算 FAT16 根目录区扇区数及起始地址
-                                        rootdir_sectorcount_t = rootdir_itemcount / (16&#39;d512/16&#39;d32);
+                                        rootdir_sectorcount_t = rootdir_itemcount / (16&#x27;d512/16&#x27;d32);
                                         rootdir_sector_t      = first_fat_sector_no_t + sectors_per_fat * number_of_fat;
                                         // 簇编号从 2 开始，因此需要减去 cluster_size * 2 的偏移
                                         first_data_sector_no_t= rootdir_sector_t + rootdir_sectorcount_t - cluster_size_t*2;
                                         
-                                        cluster_sector_offset_t = 8&#39;h0;
+                                        cluster_sector_offset_t = 8&#x27;h0;
                                         read_sector_no      &lt;= rootdir_sector_t + cluster_sector_offset_t;
                                         filesystem_state &lt;= LS_ROOT_FAT16;
                                     end else if(filesystem_parsed==FAT32) begin
@@ -1213,7 +1270,7 @@ always @ (posedge clk or negedge rstn)
                                         first_data_sector_no_t= first_fat_sector_no_t + sectors_per_fat * number_of_fat - cluster_size_t * 2;
                                         
                                         curr_cluster_t        = root_cluster;           // FAT32 根目录本质上也是一个簇链
-                                        cluster_sector_offset_t = 8&#39;h0;
+                                        cluster_sector_offset_t = 8&#x27;h0;
                                         read_sector_no      &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
                                         filesystem_state &lt;= LS_ROOT_FAT32;
                                     end else begin
@@ -1225,11 +1282,11 @@ always @ (posedge clk or negedge rstn)
             // 状态 3: 遍历 FAT16 根目录
             LS_ROOT_FAT16 :     if(file_found) begin                          // 如果在根目录中匹配到了目标文件
                                     curr_cluster_t = file_cluster;
-                                    cluster_sector_offset_t = 8&#39;h0;
+                                    cluster_sector_offset_t = 8&#x27;h0;
                                     read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
                                     filesystem_state &lt;= READ_A_FILE;         // 状态切换至文件内容读取
                                 end else if(cluster_sector_offset_t&lt;rootdir_sectorcount_t) begin
-                                    cluster_sector_offset_t = cluster_sector_offset_t + 8&#39;d1;
+                                    cluster_sector_offset_t = cluster_sector_offset_t + 8&#x27;d1;
                                     read_sector_no &lt;= rootdir_sector_t + cluster_sector_offset_t;
                                 end else begin
                                     filesystem_state &lt;= DONE;   // 已搜寻完整个根目录区，未找到目标文件
@@ -1239,23 +1296,23 @@ always @ (posedge clk or negedge rstn)
             LS_ROOT_FAT32 : if(~search_fat) begin
                                 if(file_found) begin
                                     curr_cluster_t = file_cluster;
-                                    cluster_sector_offset_t = 8&#39;h0;
+                                    cluster_sector_offset_t = 8&#x27;h0;
                                     read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
                                     filesystem_state &lt;= READ_A_FILE;
                                 end else if(cluster_sector_offset_t&lt;(cluster_size_t-1)) begin
-                                    cluster_sector_offset_t = cluster_sector_offset_t + 8&#39;d1;
+                                    cluster_sector_offset_t = cluster_sector_offset_t + 8&#x27;d1;
                                     read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
                                 end else begin   // 当前簇遍历完毕，准备读取 FAT 表获取根目录的下一个簇号
-                                    search_fat &lt;= 1&#39;b1;
-                                    cluster_sector_offset_t = 8&#39;h0;
+                                    search_fat &lt;= 1&#x27;b1;
+                                    cluster_sector_offset_t = 8&#x27;h0;
                                     read_sector_no &lt;= first_fat_sector_no_t + curr_cluster_fat_no;
                                 end
                             end else begin       // 已经读取完 FAT 表，获取到了 target_cluster
-                                search_fat &lt;= 1&#39;b0;
-                                cluster_sector_offset_t = 8&#39;h0;
+                                search_fat &lt;= 1&#x27;b0;
+                                cluster_sector_offset_t = 8&#x27;h0;
                                 // 检查簇链结束标志 (0x0FFFFFFF 或 0x0FFFFFF8) 或异常簇号
-                                if(target_cluster==32&#39;h0FFF_FFFF || target_cluster==32&#39;h0FFF_FFF8 || target_cluster==32&#39;hFFFF_FFFF || target_cluster&lt;2) begin
-                                    filesystem_state &lt;= DONE;   // 根目录查寻完毕，未找到目标文件
+                                if(target_cluster==32&#x27;h0FFF_FFFF || target_cluster==32&#x27;h0FFF_FFF8 || target_cluster==32&#x27;hFFFF_FFFF || target_cluster&lt;2) begin
+                                    filesystem_state &lt;= DONE;   // 根目录搜寻完毕，未找到目标文件
                                 end else begin
                                     curr_cluster_t = target_cluster;
                                     read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
@@ -1266,25 +1323,25 @@ always @ (posedge clk or negedge rstn)
             READ_A_FILE  : 
                             if(~search_fat) begin
                                 if(cluster_sector_offset_t&lt;(cluster_size_t-1)) begin
-                                    cluster_sector_offset_t = cluster_sector_offset_t + 8&#39;d1;
+                                    cluster_sector_offset_t = cluster_sector_offset_t + 8&#x27;d1;
                                     read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
                                 end else begin   // 当前簇数据已全部读完，查询 FAT 表获取下一簇
-                                    search_fat &lt;= 1&#39;b1;
-                                    cluster_sector_offset_t = 8&#39;h0;
+                                    search_fat &lt;= 1&#x27;b1;
+                                    cluster_sector_offset_t = 8&#x27;h0;
                                     read_sector_no &lt;= first_fat_sector_no_t + (filesystem==FAT16 ? curr_cluster_fat_no_fat16 : curr_cluster_fat_no);
                                 end
                             end else begin       // 已通过 FAT 表查询到下一簇的簇号
-                                search_fat &lt;= 1&#39;b0;
-                                cluster_sector_offset_t = 8&#39;h0;
+                                search_fat &lt;= 1&#x27;b0;
+                                cluster_sector_offset_t = 8&#x27;h0;
                                 if(filesystem==FAT16) begin
-                                    if(target_cluster_fat16&gt;=16&#39;hFFF0 || target_cluster_fat16&lt;16&#39;h2) begin
+                                    if(target_cluster_fat16&gt;=16&#x27;hFFF0 || target_cluster_fat16&lt;16&#x27;h2) begin
                                         filesystem_state &lt;= DONE;   // FAT16 文件尾判断，读取完成
                                     end else begin
-                                        curr_cluster_t = {16&#39;h0,target_cluster_fat16};
+                                        curr_cluster_t = {16&#x27;h0,target_cluster_fat16};
                                         read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
                                     end
                                 end else begin
-                                    if(target_cluster==32&#39;h0FFF_FFFF || target_cluster==32&#39;h0FFF_FFF8 || target_cluster==32&#39;hFFFF_FFFF || target_cluster&lt;2) begin
+                                    if(target_cluster==32&#x27;h0FFF_FFFF || target_cluster==32&#x27;h0FFF_FFF8 || target_cluster==32&#x27;hFFFF_FFFF || target_cluster&lt;2) begin
                                         filesystem_state &lt;= DONE;   // FAT32 文件尾判断，读取完成
                                     end else begin
                                         curr_cluster_t = target_cluster;
@@ -1305,11 +1362,11 @@ always @ (posedge clk or negedge rstn)
                                       filesystem_state &lt;= SEARCH_MBR;
                                   end
                               end
-                SEARCH_MBR    : read_start &lt;= 1&#39;b1;
-                SEARCH_DBR    : read_start &lt;= 1&#39;b1;
-                LS_ROOT_FAT16 : read_start &lt;= 1&#39;b1;
-                LS_ROOT_FAT32 : read_start &lt;= 1&#39;b1;
-                READ_A_FILE   : read_start &lt;= 1&#39;b1;
+                SEARCH_MBR    : read_start &lt;= 1&#x27;b1;
+                SEARCH_DBR    : read_start &lt;= 1&#x27;b1;
+                LS_ROOT_FAT16 : read_start &lt;= 1&#x27;b1;
+                LS_ROOT_FAT32 : read_start &lt;= 1&#x27;b1;
+                READ_A_FILE   : read_start &lt;= 1&#x27;b1;
             endcase
         end
         
@@ -1338,7 +1395,7 @@ end endgenerate
 always @ (posedge clk or negedge rstn) begin
     if(~rstn) begin
         target_cluster &lt;= 0;
-        target_cluster_fat16 &lt;= 16&#39;h0;
+        target_cluster_fat16 &lt;= 16&#x27;h0;
     end else begin
         if(search_fat &amp;&amp; rvalid) begin
             if(filesystem==FAT16) begin
@@ -1380,7 +1437,7 @@ sd_reader #(
 //----------------------------------------------------------------------------------------------------------------------
 // 目录项解析逻辑 (支持 8.3 短文件名与 VFAT 长文件名 LFN 解析)
 //----------------------------------------------------------------------------------------------------------------------
-reg         fready = 1&#39;b0;            // 成功解析出一个文件项时拉高 1 个周期
+reg         fready = 1&#x27;b0;            // 成功解析出一个文件项时拉高 1 个周期
 assign list_en = fready;
 reg  [ 7:0] fnamelen = 0;
 reg  [15:0] fcluster = 0;
@@ -1394,32 +1451,32 @@ generate
 endgenerate
 assign list_namelen = fnamelen;
 reg  [ 7:0] file_name [0:51];
-reg         isshort=1&#39;b0, islongok=1&#39;b0, islong=1&#39;b0, longvalid=1&#39;b0;
+reg         isshort=1&#x27;b0, islongok=1&#x27;b0, islong=1&#x27;b0, longvalid=1&#x27;b0;
 reg         isshort_t   , islongok_t   , islong_t   , longvalid_t   ;
-reg  [ 5:0] longno = 6&#39;h0 , longno_t;
-reg  [ 7:0] lastchar = 8&#39;h0;
-reg  [ 7:0] fdtnamelen = 8&#39;h0 , fdtnamelen_t;
-reg  [ 7:0] sdtnamelen = 8&#39;h0 , sdtnamelen_t;
-reg  [ 7:0] file_namelen = 8&#39;h0;
-reg  [15:0] file_1st_cluster = 16&#39;h0 , file_1st_cluster_t;
+reg  [ 5:0] longno = 6&#x27;h0 , longno_t;
+reg  [ 7:0] lastchar = 8&#x27;h0;
+reg  [ 7:0] fdtnamelen = 8&#x27;h0 , fdtnamelen_t;
+reg  [ 7:0] sdtnamelen = 8&#x27;h0 , sdtnamelen_t;
+reg  [ 7:0] file_namelen = 8&#x27;h0;
+reg  [15:0] file_1st_cluster = 16&#x27;h0 , file_1st_cluster_t;
 reg  [31:0] file_1st_size = 0 , file_1st_size_t;
 
-initial for(i=0;i&lt;52;i=i+1) begin file_name[i]=8&#39;h0; fname[i]=8&#39;h0; end
+initial for(i=0;i&lt;52;i=i+1) begin file_name[i]=8&#x27;h0; fname[i]=8&#x27;h0; end
 
 always @ (posedge clk or negedge rstn) begin
     if(~rstn) begin
-        fready&lt;=1&#39;b0;  fnamelen&lt;=8&#39;h0; file_namelen&lt;=8&#39;h0;
-        list_file_num &lt;= 12&#39;d0;
-        fcluster&lt;=16&#39;h0;  fsize&lt;=0;
-        for(i=0;i&lt;52;i=i+1) begin file_name[i]&lt;=8&#39;h0; fname[i]&lt;=8&#39;h0; end
+        fready&lt;=1&#x27;b0;  fnamelen&lt;=8&#x27;h0; file_namelen&lt;=8&#x27;h0;
+        list_file_num &lt;= 12&#x27;d0;
+        fcluster&lt;=16&#x27;h0;  fsize&lt;=0;
+        for(i=0;i&lt;52;i=i+1) begin file_name[i]&lt;=8&#x27;h0; fname[i]&lt;=8&#x27;h0; end
         
-        {isshort, islongok, islong, longvalid} &lt;= 4&#39;b0000;
+        {isshort, islongok, islong, longvalid} &lt;= 4&#x27;b0000;
         
-        longno     &lt;= 6&#39;h0;
-        lastchar   &lt;= 8&#39;h0;
-        fdtnamelen &lt;= 8&#39;h0;
-        sdtnamelen &lt;= 8&#39;h0;
-        file_1st_cluster &lt;= 16&#39;h0;
+        longno     &lt;= 6&#x27;h0;
+        lastchar   &lt;= 8&#x27;h0;
+        fdtnamelen &lt;= 8&#x27;h0;
+        sdtnamelen &lt;= 8&#x27;h0;
+        file_1st_cluster &lt;= 16&#x27;h0;
         file_1st_size &lt;= 0;
     end else begin
         {isshort_t, islongok_t, islong_t, longvalid_t} = {isshort, islongok, islong, longvalid};
@@ -1429,8 +1486,8 @@ always @ (posedge clk or negedge rstn) begin
         file_1st_cluster_t = file_1st_cluster;
         file_1st_size_t = file_1st_size;
         
-        fready&lt;=1&#39;b0;  fnamelen&lt;=8&#39;h0;
-        fcluster&lt;=16&#39;h0;  fsize&lt;=0;
+        fready&lt;=1&#x27;b0;  fnamelen&lt;=8&#x27;h0;
+        fcluster&lt;=16&#x27;h0;  fsize&lt;=0;
 
         if (filesystem_state == SEARCH_MBR) list_file_num &lt;= 0;     // 在开始新的搜索时复位文件计数器
 
@@ -1438,53 +1495,53 @@ always @ (posedge clk or negedge rstn) begin
             // 当前处于根目录区且读入有效字节，依照 32-bit FAT 目录项结构解析
             // 目录项结构: https://www.p-dd.com/chapter3-page26.html
             case (raddr[4:0])
-                5&#39;h1A : file_1st_cluster_t[ 0+:8] = rdata;          // 提取文件首簇号低字节
-                5&#39;h1B : file_1st_cluster_t[ 8+:8] = rdata;          // 提取文件首簇号高字节
-                5&#39;h1C :    file_1st_size_t[ 0+:8] = rdata;          // 提取文件大小 [7:0]
-                5&#39;h1D :    file_1st_size_t[ 8+:8] = rdata;          // 提取文件大小 [15:8]
-                5&#39;h1E :    file_1st_size_t[16+:8] = rdata;          // 提取文件大小 [23:16]
-                5&#39;h1F :    file_1st_size_t[24+:8] = rdata;          // 提取文件大小 [31:24]
+                5&#x27;h1A : file_1st_cluster_t[ 0+:8] = rdata;          // 提取文件首簇号低字节
+                5&#x27;h1B : file_1st_cluster_t[ 8+:8] = rdata;          // 提取文件首簇号高字节
+                5&#x27;h1C :    file_1st_size_t[ 0+:8] = rdata;          // 提取文件大小 [7:0]
+                5&#x27;h1D :    file_1st_size_t[ 8+:8] = rdata;          // 提取文件大小 [15:8]
+                5&#x27;h1E :    file_1st_size_t[16+:8] = rdata;          // 提取文件大小 [23:16]
+                5&#x27;h1F :    file_1st_size_t[24+:8] = rdata;          // 提取文件大小 [31:24]
             endcase
             
-            if(raddr[4:0]==5&#39;h0) begin
-                {islongok_t, isshort_t} = 2&#39;b00;
-                fdtnamelen_t = 8&#39;h0;  sdtnamelen_t=8&#39;h0;
+            if(raddr[4:0]==5&#x27;h0) begin
+                {islongok_t, isshort_t} = 2&#x27;b00;
+                fdtnamelen_t = 8&#x27;h0;  sdtnamelen_t=8&#x27;h0;
                 
-                // 检查首字节：0xE5(已删除文件), 0x2E(&#39;.&#39;, &#39;..&#39;), 0x00(未使用的空表项)
-                if(rdata!=8&#39;hE5 &amp;&amp; rdata!=8&#39;h2E &amp;&amp; rdata!=8&#39;h00) begin  // 当前目录项有效
-                    if(islong_t &amp;&amp; longno_t==6&#39;h1)
-                        islongok_t = 1&#39;b1;                          // 成功拼接完整长文件名
+                // 检查首字节：0xE5(已删除文件), 0x2E(&#x27;.&#x27;, &#x27;..&#x27;), 0x00(未使用的空表项)
+                if(rdata!=8&#x27;hE5 &amp;&amp; rdata!=8&#x27;h2E &amp;&amp; rdata!=8&#x27;h00) begin  // 当前目录项有效
+                    if(islong_t &amp;&amp; longno_t==6&#x27;h1)
+                        islongok_t = 1&#x27;b1;                          // 成功拼接完整长文件名
                     else
-                        isshort_t = 1&#39;b1;                           // 作为标准 8.3 短文件名处理
+                        isshort_t = 1&#x27;b1;                           // 作为标准 8.3 短文件名处理
                 end
                 
                 // 长文件名 (LFN) 逻辑检测
-                if(rdata[7]==1&#39;b0 &amp;&amp; ~islongok_t) begin
+                if(rdata[7]==1&#x27;b0 &amp;&amp; ~islongok_t) begin
                     if(rdata[6]) begin                              // bit 6 为 1 代表长文件名的最后一个片段表项
-                        {islong_t,longvalid_t} = 2&#39;b11;
+                        {islong_t,longvalid_t} = 2&#x27;b11;
                         longno_t = rdata[5:0];
                     end else if(islong_t) begin
-                        if(longno_t&gt;6&#39;h1 &amp;&amp; (rdata[5:0]+6&#39;h1==longno_t) ) begin
-                            islong_t = 1&#39;b1;
+                        if(longno_t&gt;6&#x27;h1 &amp;&amp; (rdata[5:0]+6&#x27;h1==longno_t) ) begin
+                            islong_t = 1&#x27;b1;
                             longno_t = rdata[5:0];                  // 片段编号递减连续，保持有效
                         end else begin
-                            islong_t = 1&#39;b0;
+                            islong_t = 1&#x27;b0;
                         end
                     end else
-                        islong_t = 1&#39;b0;
+                        islong_t = 1&#x27;b0;
                 end else
-                    islong_t = 1&#39;b0;
-            end else if(raddr[4:0]==5&#39;hB) begin             // 偏移 0x0B 处为文件属性 (Attribute)
-                if(rdata!=8&#39;h0F)                            // 属性非 0x0F 时说明不是 LFN 属性表项
-                    islong_t = 1&#39;b0;
-                if(rdata!=8&#39;h20 &amp;&amp; rdata != 8&#39;h21)          // 仅解析标准普通文件 (非子目录或卷标)
-                    {isshort_t, islongok_t} = 2&#39;b00;
-            end else if(raddr[4:0]==5&#39;h1F) begin            // 到达目录项 32 字节末尾，输出解析结果
+                    islong_t = 1&#x27;b0;
+            end else if(raddr[4:0]==5&#x27;hB) begin             // 偏移 0x0B 处为文件属性 (Attribute)
+                if(rdata!=8&#x27;h0F)                            // 属性非 0x0F 时说明不是 LFN 属性表项
+                    islong_t = 1&#x27;b0;
+                if(rdata!=8&#x27;h20 &amp;&amp; rdata != 8&#x27;h21)          // 仅解析标准普通文件 (非子目录或卷标)
+                    {isshort_t, islongok_t} = 2&#x27;b00;
+            end else if(raddr[4:0]==5&#x27;h1F) begin            // 到达目录项 32 字节末尾，输出解析结果
                 if(islongok_t &amp;&amp; longvalid_t || isshort_t) begin
-                    fready &lt;= 1&#39;b1;                         // 产生有效识别脉冲
+                    fready &lt;= 1&#x27;b1;                         // 产生有效识别脉冲
                     fnamelen &lt;= file_namelen;
                     list_file_num &lt;= list_file_num + 1;     // 文件编号增加
-                    for(i=0;i&lt;52;i=i+1) fname[i] &lt;= (i&lt;file_namelen) ? file_name[i] : 8&#39;h0;
+                    for(i=0;i&lt;52;i=i+1) fname[i] &lt;= (i&lt;file_namelen) ? file_name[i] : 8&#x27;h0;
                     fcluster &lt;= file_1st_cluster_t;
                     fsize &lt;= file_1st_size_t;
                 end
@@ -1492,41 +1549,41 @@ always @ (posedge clk or negedge rstn) begin
             
             // 解析长文件名 Unicode 字符 (提取 ASCII 部分)
             if(islong_t) begin
-                if(raddr[4:0]&gt;5&#39;h0&amp;&amp;raddr[4:0]&lt;5&#39;hB || raddr[4:0]&gt;=5&#39;hE&amp;&amp;raddr[4:0]&lt;5&#39;h1A || raddr[4:0]&gt;=5&#39;h1C)begin
-                    if(raddr[4:0]&lt;5&#39;hB ? raddr[0] : ~raddr[0]) begin
+                if(raddr[4:0]&gt;5&#x27;h0&amp;&amp;raddr[4:0]&lt;5&#x27;hB || raddr[4:0]&gt;=5&#x27;hE&amp;&amp;raddr[4:0]&lt;5&#x27;h1A || raddr[4:0]&gt;=5&#x27;h1C)begin
+                    if(raddr[4:0]&lt;5&#x27;hB ? raddr[0] : ~raddr[0]) begin
                         lastchar &lt;= rdata;
-                        fdtnamelen_t = fdtnamelen_t + 8&#39;d1;
+                        fdtnamelen_t = fdtnamelen_t + 8&#x27;d1;
                     end else begin
-                        if({rdata,lastchar} == 16&#39;h0000) begin
-                            file_namelen &lt;= fdtnamelen_t-8&#39;d1 + (longno_t-8&#39;d1)*8&#39;d13;
-                        end else if({rdata,lastchar} != 16&#39;hFFFF) begin
-                            if(rdata == 8&#39;h0) begin
-                                file_name[fdtnamelen_t-8&#39;d1+(longno_t-8&#39;d1)*8&#39;d13] &lt;= lastchar; 
+                        if({rdata,lastchar} == 16&#x27;h0000) begin
+                            file_namelen &lt;= fdtnamelen_t-8&#x27;d1 + (longno_t-8&#x27;d1)*8&#x27;d13;
+                        end else if({rdata,lastchar} != 16&#x27;hFFFF) begin
+                            if(rdata == 8&#x27;h0) begin
+                                file_name[fdtnamelen_t-8&#x27;d1+(longno_t-8&#x27;d1)*8&#x27;d13] &lt;= lastchar; 
                             end else begin
-                                longvalid_t = 1&#39;b0;
+                                longvalid_t = 1&#x27;b0;
                             end
                         end
                     end
                 end
             end 
             
-            // 解析标准 8.3 短文件名 (补齐 &#39;.&#39; 符号)
+            // 解析标准 8.3 短文件名 (补齐 &#x27;.&#x27; 符号)
             if(isshort_t) begin
-                if(raddr[4:0]&lt;5&#39;h8) begin                   // 主文件名部分 (8字符)
-                    if(rdata!=8&#39;h20) begin                  // 忽略空格填充
+                if(raddr[4:0]&lt;5&#x27;h8) begin                   // 主文件名部分 (8字符)
+                    if(rdata!=8&#x27;h20) begin                  // 忽略空格填充
                         file_name[sdtnamelen_t] &lt;= rdata;
-                        sdtnamelen_t = sdtnamelen_t + 8&#39;d1;
+                        sdtnamelen_t = sdtnamelen_t + 8&#x27;d1;
                     end
-                end else if(raddr[4:0]&lt;5&#39;hB) begin          // 扩展名部分 (3字符)
-                    if(raddr[4:0]==5&#39;h8) begin              // 在扩展名前手动添加点 &#39;.&#39;
-                        file_name[sdtnamelen_t] &lt;= 8&#39;h2E;   // ASCII 0x2E = &#39;.&#39;
-                        sdtnamelen_t = sdtnamelen_t + 8&#39;d1;
+                end else if(raddr[4:0]&lt;5&#x27;hB) begin          // 扩展名部分 (3字符)
+                    if(raddr[4:0]==5&#x27;h8) begin              // 在扩展名前手动添加点 &#x27;.&#x27;
+                        file_name[sdtnamelen_t] &lt;= 8&#x27;h2E;   // ASCII 0x2E = &#x27;.&#x27;
+                        sdtnamelen_t = sdtnamelen_t + 8&#x27;d1;
                     end
-                    if(rdata!=8&#39;h20) begin
+                    if(rdata!=8&#x27;h20) begin
                         file_name[sdtnamelen_t] &lt;= rdata;
-                        sdtnamelen_t = sdtnamelen_t + 8&#39;d1;
+                        sdtnamelen_t = sdtnamelen_t + 8&#x27;d1;
                     end
-                end else if(raddr[4:0]==5&#39;hB) begin
+                end else if(raddr[4:0]==5&#x27;hB) begin
                     file_namelen &lt;= sdtnamelen_t;
                 end
             end
@@ -1548,14 +1605,14 @@ end
 //----------------------------------------------------------------------------------------------------------------------
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin
-        file_found &lt;= 1&#39;b0;
+        file_found &lt;= 1&#x27;b0;
         file_cluster &lt;= 0;
         file_size &lt;= 0;
     end else begin
         // 由于内部 list_file_num 在检测到新文件项后会加 1（首个文件编号为 1），
         // 外部传入的 read_file 为 0-based 索引，故需要 +1 匹配。
-        if (fready &amp;&amp; op &amp;&amp; list_file_num == (read_file + 12&#39;d1)) begin
-            file_found &lt;= 1&#39;b1;               // 匹配成功，标记文件已找到
+        if (fready &amp;&amp; op &amp;&amp; list_file_num == (read_file + 12&#x27;d1)) begin
+            file_found &lt;= 1&#x27;b1;               // 匹配成功，标记文件已找到
             file_cluster &lt;= fcluster;          // 锁定起始簇号
             file_size &lt;= fsize;                // 锁定文件总字节数
         end
@@ -1574,42 +1631,47 @@ always @ (posedge clk or negedge rstn)
         // 仅在 READ_A_FILE 状态且非 FAT 搜索状态下，将属于文件的 512 字节数据流同步输出
         if(rvalid &amp;&amp; filesystem_state==READ_A_FILE &amp;&amp; ~search_fat &amp;&amp; fptr&lt;file_size) begin
             fptr &lt;= fptr + 1;
-            {outen,outbyte} &lt;= {1&#39;b1,rdata};  // 输出有效标志和 1 字节数据
+            {outen,outbyte} &lt;= {1&#x27;b1,rdata};  // 输出有效标志和 1 字节数据
         end else
             {outen,outbyte} &lt;= 0;             // 数据传输完毕或无效时置零
     end
 
-endmodule
-</code></pre></div>
-<pre class="module-diagram" aria-label="sd_file_list_reader IP 模块结构图">
-sd_file_list_reader IP 模块
+endmodule</code></pre>
+</div>
+
+<div class="code-block-wrapper">
+  <div class="code-block-header">
+    <span class="code-lang-tag">TEXT</span>
+    <button class="code-copy-btn" onclick="copyCodeBlock(this)">复制</button>
+  </div>
+  <pre><code class="language-text">sd_file_list_reader IP 模块
 
                               +-------------------+
                               | sd_file_list_reader|
       [ 系统时钟与复位 ]       |                   |       [ SD卡物理总线接口 ]
 ------------------------------+                   +------------------------------
-clk  ------------------------>|                   | ====> sdclk (SD卡驱动时钟)
-rstn ------------------------>|                   | <===> sdcmd (CMD命令/响应总线)
-                              |                   | ----> sddat0 (数据线0,仅接收)
+clk  ------------------------&gt;|                   | ====&gt; sdclk (SD卡驱动时钟)
+rstn ------------------------&gt;|                   | &lt;===&gt; sdcmd (CMD命令/响应总线)
+                              |                   | ----&gt; sddat0 (数据线0,仅接收)
       [ 用户控制输入 ]         |                   |
 ------------------------------+                   |       [ 运行状态与识别 ]
-op -------------------------->|   [ 内部例化:     +------------------------------
-read_file [11:0] ------------>|     sd_reader ]   | ----> done [2:0] (操作完成标志)
-                              |   +-----------+   | ----> card_stat [3:0] (底层状态)
-      [ 根目录列表输出 ]       |   | u_sd_reader   | ----> card_type [1:0] (SD卡类型)
-------------------------------+   +-----------+   | ----> filesystem_type [1:0]
-list_en <---------------------|         |         | ----> file_found (目标寻找结果)
-list_namelen [7:0] <----------|         v         |
-list_file_num [11:0] <--------|   [ 内部核心      |       [ 文件内容输出流 ]
-list_name [415:0] <-----------|     解析逻辑 ]    +------------------------------
-                              |   +-----------+   | ----> outen (字节有效使能)
-                              |   | MBR / DBR |   | ----> outbyte [7:0] (文件单字节)
+op --------------------------&gt;|   [ 内部例化:     +------------------------------
+read_file [11:0] ------------&gt;|     sd_reader ]   | ----&gt; done [2:0] (操作完成标志)
+                              |   +-----------+   | ----&gt; card_stat [3:0] (底层状态)
+      [ 根目录列表输出 ]       |   | u_sd_reader   | ----&gt; card_type [1:0] (SD卡类型)
+------------------------------+   +-----------+   | ----&gt; filesystem_type [1:0]
+list_en &lt;---------------------|         |         | ----&gt; file_found (目标寻找结果)
+list_namelen [7:0] &lt;----------|         v         |
+list_file_num [11:0] &lt;--------|   [ 内部核心      |       [ 文件内容输出流 ]
+list_name [415:0] &lt;-----------|     解析逻辑 ]    +------------------------------
+                              |   +-----------+   | ----&gt; outen (字节有效使能)
+                              |   | MBR / DBR |   | ----&gt; outbyte [7:0] (文件单字节)
                               |   | 解析引擎  |   |
                               |   +-----------+   |       [ 内部调试接口 ]
                               |         |         +------------------------------
-                              |         v         | ----> debug_read_done
-                              |   +-----------+   | ----> debug_read_sector_no [31:0]
-                              |   | VFAT/LFN  |   | ----> debug_filesystem_state [2:0]
+                              |         v         | ----&gt; debug_read_done
+                              |   +-----------+   | ----&gt; debug_read_sector_no [31:0]
+                              |   | VFAT/LFN  |   | ----&gt; debug_filesystem_state [2:0]
                               |   | 目录项解码|   |
                               |   +-----------+   |
                               |         |         |
@@ -1618,11 +1680,8 @@ list_name [415:0] <-----------|     解析逻辑 ]    +-------------------------
                               |   | FAT16/32  |   |
                               |   | 簇链追踪  |   |
                               |   +-----------+   |
-                              +-------------------+
-</pre>
-
-
-        
+                              +-------------------+</code></pre>
+</div>
           </div>
 
           <footer class="article-footer-box">
@@ -1634,15 +1693,35 @@ list_name [415:0] <-----------|     解析逻辑 ]    +-------------------------
         </article>
       </main>
 
-      <!-- 右栏：本页内容 -->
       <aside class="docs-toc" id="docs-toc">
         <div class="toc-header">
           <span>本页内容</span>
         </div>
         <nav class="toc-nav" id="toc-nav-list">
-          <a href="#rgb-timing" class="toc-link level-2">RGB 时序参数与消隐区</a>
-          <a href="#sd-protocol" class="toc-link level-2">SD/SDIO 物理层协议</a>
-          <a href="#verilog-modules" class="toc-link level-2">核心 Verilog 状态机模块</a>
+<a href="#sec-1" class="toc-link level-2">RGB 时序参数</a>
+<a href="#sec-1-1" class="toc-link level-3">典型的 RGB 时序参数</a>
+<a href="#sec-1-2" class="toc-link level-3">关键概念与作用分析</a>
+<a href="#sec-1-3" class="toc-link level-3">消隐区的四个组成部分（以行扫描为例）</a>
+<a href="#sec-1-4" class="toc-link level-3">如果没有或配错了前沿/后沿会怎样？</a>
+<a href="#sec-2" class="toc-link level-2">时序参数计算</a>
+<a href="#sec-2-1" class="toc-link level-3">1. 像素时钟频率计算</a>
+<a href="#sec-2-2" class="toc-link level-3">2. 示例</a>
+<a href="#sec-2-3" class="toc-link level-3">1. 示例中取的消隐参数太“紧凑”（消隐时间偏小）</a>
+<a href="#sec-2-4" class="toc-link level-3">2. 硬件晶振分频与 PLL 的现实限制</a>
+<a href="#sec-2-5" class="toc-link level-3">3. 实际工程中怎么选？</a>
+<a href="#sec-2-6" class="toc-link level-3">3. 刷新率计算</a>
+<a href="#sec-2-7" class="toc-link level-3">1. 检查是否超过屏幕的硬件极限</a>
+<a href="#sec-2-8" class="toc-link level-3">2. 反向指导 PCLK 锁存时钟或消隐参数的调整</a>
+<a href="#sec-2-9" class="toc-link level-3">3. 为动画渲染与帧率同步（V-Sync）提供时间基准</a>
+<a href="#sec-3" class="toc-link level-2">SD 卡与 SDIO 协议</a>
+<a href="#sec-3-1" class="toc-link level-3">SD 卡的分类与特点</a>
+<a href="#sec-3-2" class="toc-link level-3">SD 卡的电气特性与接口</a>
+<a href="#sec-3-3" class="toc-link level-3">SD 卡在 FPGA 中的读写流程</a>
+<a href="#sec-3-4" class="toc-link level-3">SDIO 接口的特点与优势</a>
+<a href="#sec-4" class="toc-link level-2">核心 Verilog 状态机模块</a>
+<a href="#sec-4-1" class="toc-link level-3">1. `sdcmd_ctrl`：最底层 SD 总线控制</a>
+<a href="#sec-4-2" class="toc-link level-3">2. `sd_reader`：SD 卡协议控制层</a>
+<a href="#sec-4-3" class="toc-link level-3">3. `sd_file_list_reader`：文件系统层</a>
         </nav>
         <div class="toc-footer">
           <a class="back-top-link" href="#main-content">回到顶部 ↑</a>
@@ -1650,33 +1729,33 @@ list_name [415:0] <-----------|     解析逻辑 ]    +-------------------------
       </aside>
     </div>
 
-    <script src="../assets/vendor/katex/katex.min.js"></script>
-    <script src="../assets/vendor/katex/auto-render.min.js"></script>
-    <script src="../assets/site.js?v=20261227"></script>
-  <script type="text/plain" id="raw-markdown-content">FPGA实现LCD显示SD卡内的图片：（基于GOWIN）
+    <script type="text/plain" id="raw-markdown-content"># FPGA 实现 LCD 显示 SD 卡内的图片（基于 GOWIN）
 
-要想实现FPGA驱动LCD显示SD卡的图片 我们首先需要了解LCD常见的接口协议：例如SPI IIC RGB等等 由于当前本项目使用的是RGB协议 那就讲解一下这个RGB协议
+要想实现 FPGA 驱动 LCD 显示 SD 卡中的图片，我们首先需要了解 LCD 常见的接口协议，例如 SPI、IIC、RGB 等。由于当前本项目使用的是 RGB 协议，下面先讲解这一协议。
 
-RGB具有以下特性：
+RGB 接口具有以下特性：
 
-- 24位RGB并行接口
+- 24 位 RGB 并行接口
 - 同步时序驱动
-- 支持高分辨率（1024×768以上）
-- 支持高刷新率（60Hz以上）
+- 支持高分辨率（1024×768 以上）
+- 支持高刷新率（60Hz 以上）
 - 实时显示，无缓存
 
-&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/rgb-interface.png&quot; alt=&quot;image-20260904010229616&quot; style=&quot;zoom: 67%;&quot; /&gt;
+![RGB 并行接口示意](../assets/posts/fpga-lcd-sd-card-image-display/rgb-interface.png)
 
-RGB时序参数
-&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-a.png&quot; alt=&quot;image-20260904010433641&quot; style=&quot;zoom:50%;&quot; /&gt;&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-b.png&quot; alt=&quot;image-20260904010455980&quot; style=&quot;zoom:50%;&quot; /&gt;
+## RGB 时序参数
 
-典型的RGB时序参数
-&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-example.png&quot; alt=&quot;image-20260904010615041&quot; style=&quot;zoom:67%;&quot; /&gt;
+![RGB 时序参数（一）](../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-a.png)
 
-在此有些人可能对行，场以及前沿后沿不是很了解
-简单来说 行就是第几行 场就是第几帧
+![RGB 时序参数（二）](../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-parameters-b.png)
 
-前沿（Front Porch）和后沿（Back Porch）属于**消隐区（Blanking Interval）\**的一部分，它们的主要作用是\**给硬件（显示驱动芯片、电子枪或数据传输接口）留出足够的反应与同步缓冲时间**，防止图像出现拉丝、错位或边缘缺失。
+### 典型的 RGB 时序参数
+
+![典型 RGB 时序参数示例](../assets/posts/fpga-lcd-sd-card-image-display/rgb-timing-example.png)
+
+在此有些人可能对行、场以及前沿、后沿不是很了解。简单来说，行就是第几行，场就是第几帧。
+
+前沿（Front Porch）和后沿（Back Porch）属于**消隐区（Blanking Interval）**的一部分，它们的主要作用是**给硬件（显示驱动芯片、电子枪或数据传输接口）留出足够的反应与同步缓冲时间**，防止图像出现拉丝、错位或边缘缺失。
 
 这一概念最早源于阴极射线管（CRT）大头显示器时代，但在现在的 LCD/OLED 显示屏中依然被强制保留。
 
@@ -1692,14 +1771,14 @@ RGB时序参数
   - **含义**：**同步信号结束之后**，到下一个**有效数据开始发送之前**的这段等待时间。
   - **作用**：给屏幕驱动芯片内部的时钟恢复电路（PLL）、偏置电压稳定电路以及行/列地址解码器留出充足的建立时间。只有等信号彻底稳定后，再拉高 `DE` 开始发数据，才能保证左侧/上侧的第一个像素点位置精准无偏。
 
-  ### 消隐区的四个组成部分（以行扫描为例）
+### 消隐区的四个组成部分（以行扫描为例）
 
-  一行完整的 RGB 扫描时间（`H_TOTAL`）在时序上分为 4 个阶段：
+一行完整的 RGB 扫描时间（`H_TOTAL`）在时序上分为 4 个阶段：
 
 | **阶段名称**             | **Verilog 代码中的条件判断**                      | **信号状态**        | **硬件在做什么**                      |
 | ------------------------ | ------------------------------------------------- | ------------------- | ------------------------------------- |
 | **行同步区 (Sync)**      | `h_cnt &lt; H_SYNC_WIDTH`                            | `HSYNC = 0`         | 发出复位/换行命令                     |
-| **行后沿 (Back Porch)**  | `H_SYNC_WIDTH &lt;= h_cnt &lt; (Sync + Back)`           | `HSYNC = 1, DE = 0` | 驱动芯片准备准备，稳定电压与时钟      |
+| **行后沿 (Back Porch)**  | `H_SYNC_WIDTH &lt;= h_cnt &lt; (Sync + Back)`           | `HSYNC = 1, DE = 0` | 驱动芯片准备，稳定电压与时钟      |
 | **有效显示区 (Active)**  | `(Sync + Back) &lt;= h_cnt &lt; (Sync + Back + Active)` | **`DE = 1`**        | **屏幕点亮，逐个像素刷出颜色**        |
 | **行前沿 (Front Porch)** | `(Sync + Back + Active) &lt;= h_cnt &lt; H_TOTAL`       | `DE = 0`            | 数据发完了，收尾缓冲，准备下一次 Sync |
 
@@ -1776,14 +1855,15 @@ always @(posedge pclk) begin
 end
 ```
 
-接下来讲解一下时序参数要如何计算：
-1.像素时钟频率计算：
+## 时序参数计算
 
-&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-formula.png&quot; alt=&quot;image-20260904012755918&quot; style=&quot;zoom: 67%;&quot; /&gt;
+### 1. 像素时钟频率计算
 
-2.示例：
+![像素时钟频率计算公式](../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-formula.png)
 
-&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-example.png&quot; alt=&quot;image-20260904012848430&quot; style=&quot;zoom: 67%;&quot; /&gt;
+### 2. 示例
+
+![像素时钟频率计算示例](../assets/posts/fpga-lcd-sd-card-image-display/pixel-clock-example.png)
 
 这里算出的 **27.7MHz** 和实际工业标准的 **33.26MHz（通常习惯称 33.3MHz）** 差了不少，主要是因为“选取的消隐区参数不同”**以及**“遵循的标准规范（如 VESA CVT 标准）不同”。
 
@@ -1823,9 +1903,9 @@ $$PCLK_{\text{标准}} = 1056 \times 525 \times 60 \text{ Hz} \approx 33,264,000
 
     这超出了 60Hz 的设计初衷，部分屏幕可能会因此出现花屏或无法显示。
 
-3.刷新率计算：
+### 3. 刷新率计算
 
-&lt;img src=&quot;../assets/posts/fpga-lcd-sd-card-image-display/refresh-rate-formula.png&quot; alt=&quot;image-20260904013033252&quot; style=&quot;zoom:67%;&quot; /&gt;
+![刷新率计算公式](../assets/posts/fpga-lcd-sd-card-image-display/refresh-rate-formula.png)
 
 在电路设计和 FPGA/MCU 驱动开发中，**计算刷新率的核心作用是验证时序配置是否合规，防止硬件烧屏、花屏或无法显示**。
 
@@ -1860,53 +1940,62 @@ $$\text{一帧耗时} = \frac{1}{\text{刷新率}} = \frac{1}{71.8\text{Hz}} \ap
 
 在编写图形库（如 LVGL）或渲染动画时，开发人员需要知道每隔多少毫秒（如 $13.92\text{ms}$）才会触发一次 `VSYNC` 中断，以此来精准控制帧缓冲（Frame Buffer）的切换时机，避免画面产生撕裂（Tearing）。
 
-接下来我们来了解一下SD卡
+## SD 卡与 SDIO 协议
 
-2.1.1 SD卡的分类与特点
-SD卡（Secure Digital Card）是一种基于半导体快闪记忆器的新一代记忆设备。它广泛应用于便携式设备中，如数码相机、智能手机、平板电脑和嵌入式系统等。SD卡的主要特点包括高速数据传输、小尺寸设计、良好的兼容性及优越的数据安全性。
+### SD 卡的分类与特点
 
-SD卡的分类主要按照其容量大小和速度等级，包括SDSC（标准容量）、SDHC（高容量）和SDXC（扩展容量）等类型。每种类型的SD卡都有其独特的优势，例如SDXC类型支持高达2TB的存储容量和更高的传输速度。
+SD 卡（Secure Digital Card）是一种基于半导体快闪记忆器的新一代记忆设备。它广泛应用于便携式设备中，如数码相机、智能手机、平板电脑和嵌入式系统等。SD 卡的主要特点包括高速数据传输、小尺寸设计、良好的兼容性及优越的数据安全性。
 
-2.1.2 SD卡的电气特性与接口
-SD卡的电气特性包括供电电压、总线类型和数据传输速率。SD卡标准支持3.3V和1.8V的供电电压。总线类型根据SD卡版本的不同而有所差异，主要有SD模式、SPI模式和SDIO模式。在FPGA中，通常使用SPI模式进行读写操作，因为它的协议相对简单，对FPGA资源要求较低。
+SD 卡的分类主要按照其容量大小和速度等级，包括 SDSC（标准容量）、SDHC（高容量）和 SDXC（扩展容量）等类型。每种类型的 SD 卡都有其独特的优势，例如 SDXC 类型支持高达 2TB 的存储容量和更高的传输速度。
 
-SD卡的接口是用于与外部设备通信的物理连接点。典型的SD卡接口包括数据线、命令线和电源线。数据线负责传输用户数据，命令线用于发送命令和接收响应，电源线提供必需的电能。
+### SD 卡的电气特性与接口
 
-2.2 SD卡在FPGA中的读写流程
-2.2.1 读写操作的初始化过程
-初始化是SD卡读写操作的第一步，需要确保FPGA与SD卡正确地建立了通信连接。初始化过程主要包括上电、时钟频率设定、通信模式选择、复位以及识别SD卡。
+SD 卡的电气特性包括供电电压、总线类型和数据传输速率。SD 卡标准支持 3.3V 和 1.8V 的供电电压。总线类型根据 SD 卡版本的不同而有所差异，主要有 SD 模式、SPI 模式和 SDIO 模式。在 FPGA 中，通常使用 SPI 模式进行读写操作，因为它的协议相对简单，对 FPGA 资源要求较低。
 
-通常，初始化过程遵循SD卡协议的步骤：
+SD 卡的接口是用于与外部设备通信的物理连接点。典型的 SD 卡接口包括数据线、命令线和电源线。数据线负责传输用户数据，命令线用于发送命令和接收响应，电源线提供必需的电能。
 
-上电复位SD卡，确保卡片处于待命状态。
-根据SD卡支持的时钟频率设置FPGA的时钟输出。
-选择适当的通信模式（例如SPI模式）并发送复位命令。
-发送初始化命令序列，等待SD卡响应以确认其工作状态。
-进行卡识别过程，获取SD卡的容量、速度等级等参数信息。
-SD卡的读取接口一般为SPI和SDIO接口 SPI较为常见 现在来介绍一下这个SDIO接口
-SDIO接口的特点与优势
-SDIO（Secure Digital Input/Output）接口是一种多功能接口，可同时支持数据通信和I/O操作。与传统的SPI接口相比，SDIO提供了更高的带宽和更丰富的功能。SDIO接口支持以下特点：
+### SD 卡在 FPGA 中的读写流程
 
-高速数据传输：支持高达50MHz的时钟频率，比SPI更高。
-多功能支持：除了数据传输外，还支持如蓝牙、Wi-Fi等无线模块。
-即插即用：设备连接和断开时无需重启系统。
-节省I/O引脚：单个SDIO设备最多可使用6个从属接口，且每个接口可以共享数据和命令线。
+#### 读写操作的初始化过程
 
-在FPGA中应用SDIO接口，需要根据SDIO协议的技术规范来设计相应的硬件逻辑。SDIO通信的实现涉及到更为复杂的协议处理和设备管理。以下为一些关键点：
+初始化是 SD 卡读写操作的第一步，需要确保 FPGA 与 SD 卡正确地建立了通信连接。初始化过程主要包括上电、时钟频率设定、通信模式选择、复位以及识别 SD 卡。
 
-- 配置SDIO设备的速率和协议参数。
+通常，初始化过程遵循 SD 卡协议的步骤：
+
+1. 上电复位 SD 卡，确保卡片处于待命状态。
+2. 根据 SD 卡支持的时钟频率设置 FPGA 的时钟输出。
+3. 选择适当的通信模式（例如 SPI 模式）并发送复位命令。
+4. 发送初始化命令序列，等待 SD 卡响应以确认其工作状态。
+5. 进行卡识别过程，获取 SD 卡的容量、速度等级等参数信息。
+
+SD 卡的读取接口一般为 SPI 和 SDIO 接口，其中 SPI 较为常见。下面介绍本工程使用的 SDIO 接口。
+
+### SDIO 接口的特点与优势
+
+SDIO（Secure Digital Input/Output）接口是一种多功能接口，可同时支持数据通信和 I/O 操作。与传统的 SPI 接口相比，SDIO 提供了更高的带宽和更丰富的功能。SDIO 接口支持以下特点：
+
+- 高速数据传输：支持高达 50MHz 的时钟频率，比 SPI 更高。
+- 多功能支持：除了数据传输外，还支持如蓝牙、Wi-Fi 等无线模块。
+- 即插即用：设备连接和断开时无需重启系统。
+- 节省 I/O 引脚：单个 SDIO 设备最多可使用 6 个从属接口，且每个接口可以共享数据和命令线。
+
+在 FPGA 中应用 SDIO 接口，需要根据 SDIO 协议的技术规范来设计相应的硬件逻辑。SDIO 通信的实现涉及到更为复杂的协议处理和设备管理。以下为一些关键点：
+
+- 配置 SDIO 设备的速率和协议参数。
 - 处理设备插入和移除事件。
 - 实现数据和命令的多路复用传输。
 
-SDIO接口实现较为复杂 下面引入本工程的代码 以便讲解和分析
+SDIO 接口实现较为复杂，下面引入本工程的代码，以便讲解和分析。
 
-1.sdcmd_ctrl 最底层 SD 总线控制：
+## 核心 Verilog 状态机模块
+
+### 1. `sdcmd_ctrl`：最底层 SD 总线控制
 
 - 产生 `sdclk`；
 - 驱动/释放双向 `sdcmd`；
 - 发送 48-bit SD 命令；
 - 接收命令响应；
-- 处理 CRC、超时和 `busy/done`
+- 处理 CRC、超时和 `busy/done`。
 
 ```verilog
 //--------------------------------------------------------------------------------------------------------
@@ -1950,7 +2039,7 @@ initial sdclk = 1&#x27;b0;
 localparam [7:0] TIMEOUT = 8&#x27;d250;
 
 // 三态总线控制信号
-reg sdcmdoe  = 1 me&#x27;b0;               // 三态门使能: 1-驱动输出, 0-高阻输入
+reg sdcmdoe  = 1&#x27;b0;               // 三态门使能: 1-驱动输出, 0-高阻输入
 reg sdcmdout = 1&#x27;b1;               // 输出到 sdcmd 上的串行数据 (默认保持高电平空闲)
 
 // sdcmd 双向三态总线驱动控制逻辑
@@ -1995,7 +2084,7 @@ reg  [ 7:0] cnt3 = 8&#x27;b0;           // 计数器3: 等待 SD 卡响应超时
 reg  [ 7:0] cnt4 = 8&#x27;hff;          // 计数器4: 响应接收移位计数器
 
 //--------------------------------------------------------------------------------------------------------
-// 主时序逻辑逻辑控制块
+// 主时序逻辑控制块
 //--------------------------------------------------------------------------------------------------------
 always @ (posedge clk or negedge rstn)
     if(~rstn) begin
@@ -2010,7 +2099,7 @@ always @ (posedge clk or negedge rstn)
         cnt1 &lt;= 16&#x27;b0;
         cnt2 &lt;= 6&#x27;h3f;
         cnt3 &lt;= 8&#x27;b0;
-        cnt4 &lt;= 8 me&#x27;hff;
+        cnt4 &lt;= 8&#x27;hff;
     end else begin
         // 默认将脉冲信号清零 (单周期脉冲)
         {done, timeout, syntaxe} &lt;= 3&#x27;b000;
@@ -2040,7 +2129,7 @@ always @ (posedge clk or negedge rstn)
             cnt4 &lt;= 8&#x27;d134;       // 加载接收阶段控制参数
         end else if (done) begin
             // 【完成状态】: 命令交互完成，清除忙标志
-            busy &lt;= 1 me&#x27;b0;
+            busy &lt;= 1&#x27;b0;
         end else if (clkcnt == clkdivr) begin
             // 【数据发送阶段】: 在 sdclk 下降沿更新输出数据 (确保 SD 卡在上升沿能稳定采样)
             {sdcmdoe, sdcmdout} &lt;= 2&#x27;b01; // 默认切回高阻，输出高电平
@@ -2090,14 +2179,13 @@ always @ (posedge clk or negedge rstn)
 endmodule
 ```
 
-代码部分涉及到很多状态机的内容，有些复杂的问题可以咨询ai详细介绍一下代码
+代码部分涉及到较多状态机细节，阅读时可对照下方模块结构图理解各端口职责。
 
-&lt;pre class=&quot;module-diagram&quot; aria-label=&quot;sdcmd_ctrl IP 模块结构图&quot;&gt;
+```text
 =========================================================================================
 
                                      sdcmd_ctrl IP 模块
 =========================================================================================
-&lt;/pre&gt;
                                      +---------------+
                                      |  sdcmd_ctrl   |
                                      |               |
@@ -2123,8 +2211,9 @@ endmodule
                                      |               | ====&gt; resparg [31:0] (32位响应参数)
                                      +---------------+
 =========================================================================================
+```
 
-2.sd_reader.svSD 卡协议控制层：
+### 2. `sd_reader`：SD 卡协议控制层
 
 
 
@@ -2198,7 +2287,7 @@ localparam [15:0] FASTCLKDIV = 16&#x27;d1 &lt;&lt; CLK_DIV ;
 localparam [15:0] SLOWCLKDIV = FASTCLKDIV * (SIMULATE ? 16&#x27;d2 : 16&#x27;d48); // 初始化阶段需用 400kHz 左右低速时钟
 
 // 内部控制寄存器
-reg        start      = 1 me / 1&#x27;b0;    // 触发底层 sdcmd_ctrl 发送命令的使能信号
+reg        start      = 1&#x27;b0;    // 触发底层 sdcmd_ctrl 发送命令的使能信号
 reg [15:0] precnt     = 0;          // 发送命令前的时钟延时等待计数
 reg [ 5:0] cmd        = 0;          // 当前发送的 SD 命令号 (如 CMD0, CMD8 等)
 reg [31:0] arg        = 0;          // 当前发送命令携带的 32-bit 参数
@@ -2221,7 +2310,7 @@ reg [3:0] sdcmd_stat = CMD0;
 
 // 数据接收控制相关的局部变量与状态机
 reg        sdclkl = 1&#x27;b0;           // 用于对 sdclk 进行打拍边沿检测
-localparam [2:0] RWAIT=3&#x27;d0, RDURING=3&#x27;d1, RTAIL=3 me / 3&#x27;d2,
+localparam [2:0] RWAIT=3&#x27;d0, RDURING=3&#x27;d1, RTAIL=3&#x27;d2,
                  RDONE=3&#x27;d3, RTIMEOUT=3&#x27;d4;
 reg [2:0] sddat_stat = RWAIT;       // 数据接收状态机
 reg [31:0] ridx   = 0;              // 数据位/字节接收计数器
@@ -2417,7 +2506,7 @@ always @ (posedge clk or negedge rstn)
 endmodule
 ```
 
-&lt;pre class=&quot;module-diagram&quot; aria-label=&quot;sd_reader IP 顶层模块结构图&quot;&gt;
+```text
 sd_reader IP 顶层模块
                        +---------------------------+
                        |         sd_reader         |
@@ -2442,11 +2531,11 @@ rdone &lt;-----------------|   +-------------------+   | ----&gt; outen  (数据
                        |   |   &amp; 字节解包逻辑  |   |
                        |   +-------------------+   |
                        +---------------------------+
-&lt;/pre&gt;
+```
 
 
 
-3.sd_file_list_reader.sv文件系统层：
+### 3. `sd_file_list_reader`：文件系统层
 
 - 保存 512-byte 扇区；
 - 解析 MBR/DBR；
@@ -2474,7 +2563,7 @@ rdone &lt;-----------------|   +-------------------+   | ----&gt; outen  (数据
 module sd_file_list_reader #(
     // 参数说明：分频系数，用于配合系统时钟频率产生合适速率的SD卡时钟
     parameter      [2:0] CLK_DIV               = 3&#x27;d2,          // clk =   0~ 25MHz 时，设置为 3&#x27;d1
-                                                                // clk =  25~ 50MHz 时，设置为 3 me2
+                                                                // clk =  25~ 50MHz 时，设置为 3&#x27;d2
                                                                 // clk =  50~100MHz 时，设置为 3&#x27;d3
                                                                 // clk = 100~200MHz 时，设置为 3&#x27;d4
                                                                 // ......
@@ -2565,7 +2654,7 @@ reg         search_fat = 1&#x27;b0;                // 标志位：1 表示当前
 
 // 文件系统解析主状态机定义
 localparam [2:0] RESET         = 3&#x27;d0,        // 复位与初始参数配置状态
-                 SEARCH_MBR    = 3 me1,        // 搜索并解析主引导记录 (MBR)
+                 SEARCH_MBR    = 3&#x27;d1,        // 搜索并解析主引导记录 (MBR)
                  SEARCH_DBR    = 3&#x27;d2,        // 搜索并解析 DOS 引导扇区 (DBR / Boot Sector)
                  LS_ROOT_FAT16 = 3&#x27;d3,        // 遍历解析 FAT16 根目录
                  LS_ROOT_FAT32 = 3&#x27;d4,        // 遍历解析 FAT32 根目录
@@ -2633,9 +2722,9 @@ wire [15:0] rootdir_itemcount  =   {sector_content[9&#x27;h012],sector_content[9
 reg  [31:0] sectors_per_fat = 0;
 reg  [31:0] root_cluster    = 0;
 
-// 组合逻辑组合解析：判断是 FAT16 还是 FAT32，并提取 FAT 表大小和根目录簇号
+// 组合逻辑解析：判断是 FAT16 还是 FAT32，并提取 FAT 表大小和根目录簇号
 always @ (*) begin    
-    sectors_per_fat   = {16&#x27;h0, sector_content[9&#x27;h017], sector_content[9 me6]};
+    sectors_per_fat   = {16&#x27;h0, sector_content[9&#x27;h017], sector_content[9&#x27;h016]};
     root_cluster      = 0;
     if(sectors_per_fat&gt;0) begin                     // 若 0x16 处的 FAT16 扇区数 &gt; 0 则判定为 FAT16
         filesystem_parsed = FAT16;
@@ -2756,7 +2845,7 @@ always @ (posedge clk or negedge rstn)
                                 cluster_sector_offset_t = 8&#x27;h0;
                                 // 检查簇链结束标志 (0x0FFFFFFF 或 0x0FFFFFF8) 或异常簇号
                                 if(target_cluster==32&#x27;h0FFF_FFFF || target_cluster==32&#x27;h0FFF_FFF8 || target_cluster==32&#x27;hFFFF_FFFF || target_cluster&lt;2) begin
-                                    filesystem_state &lt;= DONE;   // 根目录查寻完毕，未找到目标文件
+                                    filesystem_state &lt;= DONE;   // 根目录搜寻完毕，未找到目标文件
                                 end else begin
                                     curr_cluster_t = target_cluster;
                                     read_sector_no &lt;= first_data_sector_no_t + cluster_size_t * curr_cluster_t + cluster_sector_offset_t;
@@ -3083,7 +3172,7 @@ always @ (posedge clk or negedge rstn)
 endmodule
 ```
 
-&lt;pre class=&quot;module-diagram&quot; aria-label=&quot;sd_file_list_reader IP 模块结构图&quot;&gt;
+```text
 sd_file_list_reader IP 模块
 
                               +-------------------+
@@ -3121,8 +3210,11 @@ list_name [415:0] &lt;-----------|     解析逻辑 ]    +----------------------
                               |   | 簇链追踪  |   |
                               |   +-----------+   |
                               +-------------------+
-&lt;/pre&gt;
+```
 
 </script>
-</body>
+    <script src="../assets/vendor/katex/katex.min.js"></script>
+    <script src="../assets/vendor/katex/auto-render.min.js"></script>
+    <script src="../assets/site.js?v=20270102b"></script>
+  </body>
 </html>
