@@ -1,0 +1,57 @@
+name: Build and validate site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build documentation pages
+        run: python scripts/build_docs.py
+
+      - name: Validate generated site
+        run: |
+          test -f CNAME
+          grep -qx "polohu.page" CNAME
+          test -f index.html
+          test -f sitemap.xml
+          test -f feed.xml
+          test -f articles/fpga-zynq-fir-filter.html
+          test -f articles/fpga-lcd-sd-card-image-display.html
+          grep -q "https://polohu.page/" sitemap.xml
+          grep -q "https://polohu.page/" feed.xml
+          python - <<'PY'
+          from pathlib import Path
+          required = [
+              Path("index.html"),
+              Path("articles/fpga-zynq-fir-filter.html"),
+              Path("articles/fpga-lcd-sd-card-image-display.html"),
+          ]
+          for path in required:
+              text = path.read_text(encoding="utf-8")
+              assert 'rel="canonical"' in text, path
+              assert "https://polohu.page/" in text, path
+              assert 'property="og:title"' in text, path
+              assert 'name="twitter:card"' in text, path
+          print("SEO tags present on homepage and article pages")
+          PY
+
+      - name: Confirm rebuild is committed
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code -- articles sitemap.xml feed.xml CNAME posts/fpga-lcd-sd-card-image-display.data.js

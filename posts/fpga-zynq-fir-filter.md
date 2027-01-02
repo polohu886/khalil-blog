@@ -140,7 +140,7 @@ flowchart TD
 
 #### 📷 界面一：Clocking Options（时钟特性配置页）详解
 
-![image-20261001222512207](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001222512207.png)
+![image-20261001222512207](../assets/images/zynq-fir/image-20261001222512207.png)
 
 在上图所示的 **Clocking Options** 页面中，各核心配置项的工程内涵与选型逻辑如下表所示：
 
@@ -162,7 +162,7 @@ flowchart TD
 
 #### 📷 界面二：Output Clocks（输出时钟通道配置页）详解
 
-![image-20261001222527807](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001222527807.png)
+![image-20261001222527807](../assets/images/zynq-fir/image-20261001222527807.png)
 
 在上图所示的 **Output Clocks** 页面中，双路时钟通道与反馈回路的配置深意如下：
 
@@ -352,7 +352,7 @@ module top(
     reg [4:0] shift_amt; // 动态移位量寄存器 (默认 20 位)
 
     // 算术右移恢复原始增益
-    wire signed [39:0] fir_shifted = 620000signed(fir_m_axis_data_tdata) >>> shift_amt;
+    wire signed [39:0] fir_shifted = $signed(fir_m_axis_data_tdata) >>> shift_amt;
 
     // 严格限制在 [-512, +511] 范围，杜绝溢出回绕翻转
     wire signed [9:0]  fir_clipped = (fir_shifted > 40'sd511)  ? 10'sd511 :
@@ -520,7 +520,7 @@ Xilinx 的 **FIR Compiler (v7.2)** 是 FPGA 数字信号处理中最强大的工
 
 #### 标签页 1：Filter Options（滤波器基础特性与数学模型）
 
-![image-20261001223039239](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001223039239.png)
+![image-20261001223039239](../assets/images/zynq-fir/image-20261001223039239.png)
 
 
 本页面定义滤波器的速率模式、数学冲激响应初值、对称性与阶数架构：
@@ -541,7 +541,7 @@ Xilinx 的 **FIR Compiler (v7.2)** 是 FPGA 数字信号处理中最强大的工
 
 #### 标签页 2：Channel Options（通道时序与多路复用）
 
-![image-20261001223055932](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001223055932.png)
+![image-20261001223055932](../assets/images/zynq-fir/image-20261001223055932.png)
 
 
 | 配置选项 | 工程选用值 | 参数含义与工程作用 |
@@ -554,7 +554,7 @@ Xilinx 的 **FIR Compiler (v7.2)** 是 FPGA 数字信号处理中最强大的工
 
 #### 标签页 3：Implementation（硬件实现、量化与位宽控制）
 
-![image-20261001223116826](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001223116826.png)
+![image-20261001223116826](../assets/images/zynq-fir/image-20261001223116826.png)
 
 
 本页面决定定点量化噪声、动态范围以及 DSP 硬件微架构：
@@ -573,7 +573,7 @@ Xilinx 的 **FIR Compiler (v7.2)** 是 FPGA 数字信号处理中最强大的工
 
 #### 标签页 4：Detailed Implementation / Memory Options（底层物理存储映射）
 
-![image-20261001223132677](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001223132677.png)
+![image-20261001223132677](../assets/images/zynq-fir/image-20261001223132677.png)
 
 
 | 配置选项 | 工程选用值 | 参数含义与工程作用 | 深度选型与优化剖析 |
@@ -586,7 +586,7 @@ Xilinx 的 **FIR Compiler (v7.2)** 是 FPGA 数字信号处理中最强大的工
 
 #### 标签页 5：Interface Options（AXI4-Stream 接口与控制流）
 
-![image-20261001223142426](C:\Users\19070\AppData\Roaming\Typora\typora-user-images\image-20261001223142426.png)
+![image-20261001223142426](../assets/images/zynq-fir/image-20261001223142426.png)
 
 
 FIR Compiler 7.2 采用业界标准的 AXI4-Stream 协议，引出的四组物理接口各司其职：
@@ -726,8 +726,7 @@ flowchart TD
    * 右键点击该工程，选择 **Update Hardware Specification**；
    * 浏览并选中刚刚从 Vivado 导出的最新 `.xsa` 文件，点击 OK 完成映射。
 3. **彻底重新编译 Platform（刷新底层 BSP）**：
-   * 右键 `platform` 平台工程，依次执行 **Clean Project** →
-   ightarrow→ **Build Project**；
+   * 右键 `platform` 平台工程，依次执行 **Clean Project** → **Build Project**；
    * 这一步将重新生成所有外设基地址（`xparameters.h`）和 C 语言硬件抽象驱动层。
 4. **刷新 Application 应用程序**：
    * 重新编译 `app_component` 应用工程，生成新的 `.elf` 可执行文件。
@@ -966,7 +965,7 @@ int main(void) {
 - **高通/带阻滤波器**：中心抽头含有极大的冲击分量，最大系数可达 0.5 ~ 0.65。
 
 若全采用固定移位量（例如固定 20 位，2^20 = 1048576）：
-- 高通系数乘以 2^20 后高达 620000620000620000，远超 16 位有符号整型上限（32767），发生极严重的整数溢出；
+- 高通系数乘以 2^20 后高达 650117，远超 16 位有符号整型上限（32767），发生极严重的整数溢出；
 - 若为了照顾高通写死 15 位移位量，低通系数乘以 2^15 后仅有几百，低位有效精度丢失 5 个比特（有效信噪比降低 30 dB）！
 
 **解决方案——自适应搜索算法**：
@@ -1144,7 +1143,7 @@ if __name__ == '__main__':
 * **排查历程**：
   1. 信号发生器输出正常，ADC 采集正常；
   2. 示波器上观察到阶梯状，说明 DAC 只有最低的 3~4 个有效位（LSB）在翻转跳动，高位全部为 0；
-  3. 审查上位机量化发现：高通最大浮点系数为 `0.62`，乘以 2^15 = 32768 得到最大整数为 62000020316620000；
+  3. 审查上位机量化发现：高通最大浮点系数为 `0.62`，乘以 2^15 = 32768 得到最大整数为 20316；
   4. 检查 FPGA 底层代码：原顶层固定写死 `assign fir_da_data = (fir_shifted >>> 20) + 512;`。
 * **根本原因剖析**：
   上位机生成高通系数时，为了防止 16 位整型溢出，将系数乘以了 2^15；但在 FPGA 硬件端，却统一算术右移了 20 位（除以 2^20）。
@@ -1253,9 +1252,6 @@ if __name__ == '__main__':
 
 ---
 
-
----
-
 ### 【踩坑 8】Vitis 硬件脱节与 Bitstream 缓存死锁陷阱（修改底层后为何怎么烧都是旧硬件？）
 
 * **故障现象**：
@@ -1318,8 +1314,6 @@ if __name__ == '__main__':
   - ARM PS AXI GPIO 灌入 200 点系数及握手耗时：约 1.2 ms；
   - FIR 内部管线切换延迟：几十个时钟周期（< 1 μs）。
 - **实测结论**：**整个滤波器参数热切换过程总耗时 < 40 ms**，在示波器上肉眼观察表现为信号瞬时平滑过渡，无任何系统重启、丢步或爆音现象，完全达到在线自适应滤波系统的工业级标准。
-
----
 
 ---
 
