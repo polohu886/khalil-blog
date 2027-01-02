@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://polohu.me/sitemap.xml
+Sitemap: https://polohu.page/sitemap.xml

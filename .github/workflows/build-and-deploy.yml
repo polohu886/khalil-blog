@@ -28,14 +28,14 @@ jobs:
       - name: Validate generated site
         run: |
           test -f CNAME
-          grep -qx "polohu.me" CNAME
+          grep -qx "polohu.page" CNAME
           test -f index.html
           test -f sitemap.xml
           test -f feed.xml
           test -f articles/fpga-zynq-fir-filter.html
           test -f articles/fpga-lcd-sd-card-image-display.html
-          grep -q "https://polohu.me/" sitemap.xml
-          grep -q "https://polohu.me/" feed.xml
+          grep -q "https://polohu.page/" sitemap.xml
+          grep -q "https://polohu.page/" feed.xml
           python - <<'PY'
           from pathlib import Path
           required = [
@@ -46,7 +46,7 @@ jobs:
           for path in required:
               text = path.read_text(encoding="utf-8")
               assert 'rel="canonical"' in text, path
-              assert "https://polohu.me/" in text, path
+              assert "https://polohu.page/" in text, path
               assert 'property="og:title"' in text, path
               assert 'name="twitter:card"' in text, path
           print("SEO tags present on homepage and article pages")

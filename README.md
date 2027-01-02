@@ -2,7 +2,7 @@
 
 个人工程典籍与硬件手记静态站点，记录数字逻辑设计（FPGA / Verilog HDL）、高速信号处理、通信总线与底层体系结构推演。
 
-- **在线访问**：https://polohu.me/
+- **在线访问**：https://polohu.page/
 - **设计系统**：[DESIGN.md](./DESIGN.md)（暖纸陶土红 Editorial Bookish 排版规范）
 
 ---
@@ -37,13 +37,13 @@ python scripts/build_docs.py
 python -m http.server 8000
 ```
 
-浏览器打开 `http://localhost:8000` 即可预览。站点使用相对路径，因此本地根路径与 `https://polohu.me/` 均可正常加载。
+浏览器打开 `http://localhost:8000` 即可预览。站点使用相对路径，因此本地根路径与 `https://polohu.page/` 均可正常加载。
 
 ---
 
 ## 自定义域名与 GitHub Pages
 
-仓库根目录包含 `CNAME`（`polohu.me`）。将域名 DNS 指向 GitHub Pages 后，站点会以根路径 `https://polohu.me/` 发布。
+仓库根目录包含 `CNAME`（`polohu.page`）。将域名 DNS 指向 GitHub Pages 后，站点会以根路径 `https://polohu.page/` 发布。
 
 `.github/workflows/build-and-deploy.yml` 会在 Pull Request 与 `main` 推送时运行 `scripts/build_docs.py` 并校验生成结果。GitHub Pages 继续从 `main` 分支根目录发布静态文件，因此 `CNAME`、文章页、站点地图和 RSS 会随合并自动上线。
 
@@ -56,7 +56,7 @@ khalil-blog/
 ├── index.html              # 首页导读与工程图版
 ├── styles.css              # 全站样式与明暗主题令牌
 ├── DESIGN.md               # 设计系统说明
-├── CNAME                   # 自定义域名 polohu.me
+├── CNAME                   # 自定义域名 polohu.page
 ├── sitemap.xml             # 站点地图
 ├── feed.xml                # RSS 订阅
 ├── articles/               # 编译后的专著 HTML 页面

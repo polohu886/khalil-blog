@@ -3,7 +3,7 @@
 scripts/build_docs.py
 Compile posts/*.md into articles/*.html and regenerate sitemap.xml / feed.xml.
 
-The site is published at the custom-domain root https://polohu.me/ and can also
+The site is published at the custom-domain root https://polohu.page/ and can also
 be previewed locally with `python -m http.server`. All generated asset paths are
 relative so both environments work without a /khalil-blog/ prefix.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 WORKSPACE_DIR = Path(__file__).resolve().parent.parent
 POSTS_DIR = WORKSPACE_DIR / "posts"
 ARTICLES_DIR = WORKSPACE_DIR / "articles"
-SITE_URL = "https://polohu.me"
+SITE_URL = "https://polohu.page"
 SITE_NAME = "Khalil — Digital Systems & Engineering Monograph"
 SITE_DESCRIPTION = (
     "Khalil 的个人工程典籍与硬件手记，记录数字逻辑设计、FPGA 实战、DSP 与底层体系结构推演。"
@@ -724,7 +724,7 @@ def write_feed() -> None:
 
 def write_cname() -> None:
     path = WORKSPACE_DIR / "CNAME"
-    path.write_text("polohu.me\n", encoding="utf-8")
+    path.write_text("polohu.page\n", encoding="utf-8")
     print("Wrote CNAME")
 
 
